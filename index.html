@@ -367,21 +367,25 @@ const KEY = "gym-plan-v1";
 let store = {};
 try { store = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
 function save() { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} }
-/* One time: Days 9 and 10 were repeats of Days 5 and 6, so fill blank weights from them. */
+/* One time: Days 9 and 10 were newer repeats of Days 5 and 6, so their weights win. */
 try {
-  if (!localStorage.getItem(KEY + "-merged")) {
+  if (!localStorage.getItem(KEY + "-merged2")) {
+    localStorage.setItem(KEY + "-before-merge", JSON.stringify(store));
     [["d9", "d5"], ["d10", "d6"]].forEach(([from, to]) => {
       if (!store[from]) return;
       const t = store[to] = store[to] || {};
       ["weights", "drops"].forEach(k => {
         t[k] = t[k] || {};
-        Object.entries(store[from][k] || {}).forEach(([i, v]) => { if (!t[k][i]) t[k][i] = v; });
+        Object.entries(store[from][k] || {}).forEach(([i, v]) => { if (v) t[k][i] = v; });
       });
     });
     /* the meal steps changed, so their old ticks no longer match */
-    ["d5", "d6", "d7"].forEach(id => { if (store[id]) { store[id].before = {}; store[id].after = {}; } });
+    if (!localStorage.getItem(KEY + "-merged")) {
+      ["d5", "d6", "d7"].forEach(id => { if (store[id]) { store[id].before = {}; store[id].after = {}; } });
+    }
     save();
     localStorage.setItem(KEY + "-merged", "1");
+    localStorage.setItem(KEY + "-merged2", "1");
   }
 } catch (e) {}
 function dayState(d) {
