@@ -1,6 +1,10 @@
 # Gym Plan project notes
 
-Static workout tracker (`index.html`, served by GitHub Pages from `main`). Each training day is an entry in the `DAYS` list at the top of the script.
+Static workout tracker (`index.html`, served by GitHub Pages from `main`). There are three workouts in the `DAYS` list at the top of the script: Chest, Back and Legs.
+
+The user trains two or three days a week, mainly Chest and Back, and Legs only some weeks. Workouts are not tied to dates, so do not add numbered days, weekday names or clock times. `EXTRA_LEGS` holds optional leg sets shown on Chest and Back; they do not count toward finishing the workout. `RULES`, `BEFORE` and `AFTER` are shared by all workouts.
+
+Logged weights are saved on the phone under the ids `d5`, `d6`, `d7` by exercise position. Keep those ids, and keep exercises in the same order, or saved weights will show under the wrong exercise.
 
 ## Exercise demo videos
 
@@ -15,9 +19,9 @@ When asked to find, add, or replace YouTube videos for an exercise:
 
 Make changes on the designated branch, then open a pull request into `main` and merge it, because GitHub Pages builds from `main`.
 
-## Drop set definition (keep every day consistent)
+## Drop set definition (keep every workout consistent)
 
-The page defines a drop set once (`DROP_SET_RULE`, `DROP_HINT_PIN`, `DROP_HINT_DB` at the top of the script). Reuse those constants for any new day instead of writing new wording:
+The page defines a drop set once (`DROP_SET_RULE`, `DROP_HINT_PIN`, `DROP_HINT_DB` at the top of the script). Reuse those constants for any new exercise instead of writing new wording:
 
 - A drop set is how you finish the last set, not an extra set.
 - Start the last set with the same heavy weight as the set before and rep to failure.

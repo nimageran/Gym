@@ -41,9 +41,6 @@
     border-radius: 999px; padding: 8px 16px; font-weight: 600; color: var(--muted);
   }
   .tab[aria-selected="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
-  .tab.rest { background: #1f1b2e; border-color: #4a3f73; color: #b9a8ff; border-style: dashed; }
-  .tab.rest[aria-selected="true"] { background: #b9a8ff; color: #181326; border-color: #b9a8ff; border-style: solid; }
-  .tab.ghost { border-style: dashed; background: transparent; cursor: default; }
   .title { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; margin: 18px 0 10px; flex-wrap: wrap; }
   h1 { margin: 0; font-size: 1.6rem; line-height: 1.15; text-wrap: balance; }
   .sub { color: var(--muted); font-size: .9rem; margin-top: 2px; }
@@ -70,6 +67,7 @@
   .tally { font-variant-numeric: tabular-nums; color: var(--muted); font-size: .85rem; flex: none; }
   .meta { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
   .chip { background: var(--raised); border-radius: 6px; padding: 2px 9px; font-size: .8rem; color: var(--fg); }
+  .chip.opt { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
   .cue { color: var(--muted); font-size: .92rem; margin: 6px 0 10px; }
   .video { position: relative; aspect-ratio: 16 / 9; background: #000; border-radius: 10px; overflow: hidden; margin-bottom: 8px; }
   .video iframe, .video button { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
@@ -84,7 +82,6 @@
   .fuel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; font-size: .88rem; }
   .fuel-top { display: flex; flex-wrap: wrap; gap: 6px 18px; }
   .fuel b { color: var(--accent); font-weight: 600; }
-  .fuel ol { margin: 8px 0 0; padding-left: 1.3em; color: #d3d9df; }
   .fuel .total { margin: 8px 0 0; padding-top: 8px; border-top: 1px solid var(--line); color: var(--muted); font-size: .82rem; }
   .done-overlay { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 20px; background: rgba(8, 6, 16, .82); }
   .done-overlay[hidden] { display: none; }
@@ -151,18 +148,24 @@
 <body>
 <div class="wrap">
   <header>
-    <div class="tabs" id="tabs" role="tablist" aria-label="Workout days"></div>
+    <div class="tabs" id="tabs" role="tablist" aria-label="Workouts"></div>
     <div class="title">
       <div>
         <h1 id="day-title"></h1>
         <div class="sub" id="day-sub"></div>
       </div>
       <div class="resets">
-        <button class="reset" id="reset" type="button">Reset day</button>
-        <button class="reset" id="clear-all" type="button">Clear all days</button>
+        <button class="reset" id="reset" type="button">Reset workout</button>
+        <button class="reset" id="clear-all" type="button">Clear all workouts</button>
       </div>
     </div>
-    <div class="fuel" id="fuel"></div>
+    <div class="fuel">
+      <div class="fuel-top">
+        <span><b>Creatine</b> 5 g (1 scoop, in the shaker)</span>
+        <span><b>Chocolate whey</b> 1 scoop (after the workout)</span>
+      </div>
+      <div class="total">Days without a workout: still 1 scoop (5 g) of creatine, no whey.</div>
+    </div>
     <div class="progress">
       <div class="bar"><i id="bar"></i></div>
       <div class="count" id="count"></div>
@@ -177,8 +180,8 @@
 
 <div id="clear" class="done-overlay" role="dialog" aria-modal="true" aria-labelledby="clear-title" hidden>
   <div class="done-card clear-card">
-    <h2 id="clear-title">Clear all days?</h2>
-    <p>This removes every purple set and tick on all days. It can't be undone.</p>
+    <h2 id="clear-title">Clear all workouts?</h2>
+    <p>This removes every purple set and tick in all workouts. It can't be undone.</p>
     <button class="done-btn" id="clear-sets" type="button">Clear, keep my weights</button>
     <button class="done-btn danger" id="clear-everything" type="button">Clear weights too</button>
     <button class="done-btn cancel" id="clear-cancel" type="button">Cancel</button>
@@ -210,251 +213,30 @@
 
 <script>
 /* ---------------------------------------------------------------
-   PLAN DATA. To add a day, copy the Day 1 object and add it to DAYS.
+   PLAN DATA. To add a workout, copy one of the objects in DAYS.
    --------------------------------------------------------------- */
-/* One definition of a drop set, used on every day */
+/* One definition of a drop set, used on every workout */
 const DROP_SET_RULE = "A drop set is how you finish your last set, not an extra set. Start that last set with the same heavy weight you used in the set before and rep until your muscle fails. At failure you cannot get more reps at that weight, so with no rest you lower the weight by about 20 to 30% (dumbbells about 2 steps lighter, machine pin 2 to 3 plates lighter) and rep to failure again. Then drop the weight one more time and push to failure a third time, still with no rest. This breaks down the deeper muscle fibers a heavy set cannot reach, so they rebuild thicker while you rest. Write your first drop weight in the Drop-set weight box.";
 const DROP_HINT_PIN = "Drop set (last set only): start with the same heavy weight as your previous set and go to failure. With no rest, move the pin about 20 to 30% lighter (2 to 3 plates) and rep to failure again, then drop once more and go to failure a third time. Then tick the set.";
 const DROP_HINT_DB = "Drop set (last set only): start with the same heavy weight as your previous set and go to failure. With no rest, grab dumbbells about 20 to 30% lighter (about 2 steps on the rack) and rep to failure again, then drop once more and go to failure a third time. Then tick the set.";
 
+/* Optional leg sets for the weeks without a Legs workout. They do not count toward finishing the day. */
+const EXTRA_LEGS = [
+  { name: "Seated Leg Press Machine", optional: true, target: { main: "180 - 220 lbs", drop: "" }, video: "S4c9EYGYDA8", sets: 2, reps: "10-12 reps", rest: 90,
+    cue: "Slow 3-second lowering to 90 degrees.",
+    how: "Place your feet hip-width apart in the middle of the platform and lower the sled slowly over 3 full seconds until your knees are at a 90-degree angle. Push through your heels to press the weight back up, stopping just before your knees lock out." },
+  { name: "Seated Leg Curl Machine", optional: true, target: { main: "80 - 100 lbs", drop: "" }, video: "xdbEG3xGLI8", sets: 2, reps: "12-15 reps", rest: 60,
+    cue: "Squeeze 1 second, return over 3 seconds.",
+    how: "Set the ankle pad just above your heels, lock the thigh pad tightly over your lap, and pull your heels down and back as far as possible for a 1-second squeeze. Let your legs rise back up slowly over 3 full seconds to keep constant tension on your hamstrings." }
+];
+
+/* The ids stay d5, d6 and d7 because the logged weights are saved under them. */
 const DAYS = [
   {
-    id: "d1",
-    tab: "Day 1",
-    title: "Width & Traps",
-    sub: "Shoulders, upper chest, traps. 6 exercises.",
-    exercises: [
-      { name: "Seated Dumbbell Overhead Press", video: "k6tzKisR3NY", sets: 4, reps: "8-10 reps", rest: 90,
-        cue: "Sit upright, tuck elbows 30 degrees.",
-        basic: "Sit on a bench with the back straight up. Press the dumbbells over your head and bring them back down to your ears.",
-        intermediate: "Do not flare your elbows straight out 180 degrees. Tuck your elbows forward about 30 degrees. This creates a safer pressing path for your shoulder joint and prevents the dumbbells from pulling you backward off the bench.",
-        advanced: "Flaring your elbows perfectly straight out causes acromioclavicular (AC) joint impingement, grinding the bone against the rotator cuff tendon. Tucking the elbows into the \"scapular plane\" aligns the humerus bone perfectly with the front and side deltoid muscle fibers, allowing you to lift heavier weight safely and force actual tissue growth." },
-      { name: "Incline Dumbbell Bench Press", video: "8fXfwG4ftaQ", sets: 4, reps: "8-10 reps", rest: 90,
-        cue: "45-degree angle, squeeze shoulder blades.",
-        basic: "Drop the bench angle to 45 degrees. Press the dumbbells straight up over your upper chest.",
-        intermediate: "Pin your shoulder blades together behind you as hard as you can, like you are trying to crush a grape between them. Keep them pinned the entire time. If your shoulders roll forward at the top of the press, you lose the tension on the chest.",
-        advanced: "The chest is not one single muscle; the upper chest (the clavicular head) has fibers that run diagonally upward toward the collarbone. Pressing on a 45-degree incline directly opposes gravity against those specific diagonal fibers. When these grow, they push your t-shirt up right below your neck, creating the illusion of a massive upper body." },
-      { name: "Dumbbell Lateral Raises", video: "Kl3LEzQ5Zqs", sets: 5, reps: "12-15 reps", rest: 60,
-        cue: "Pour water at the top, strictly to the side.",
-        basic: "Stand up straight, hold light dumbbells, and raise your arms out to the sides until they are parallel to the floor.",
-        intermediate: "Maintain a slight bend in your elbows. At the very top of the movement, tilt your wrists slightly forward as if you are emptying a pitcher of water.",
-        advanced: "The shoulder has three heads. The middle head (lateral deltoid) is the only one that builds physical width. If your thumb points up during a lateral raise, your front deltoid takes over. Turning the pinky upward internally rotates the humerus, completely isolating the lateral head and forcing it to take 100% of the mechanical tension." },
-      { name: "High-to-Low Cable Crossovers", video: "5SrkaIbDth4", sets: 3, reps: "12-15 reps", rest: 60,
-        cue: "Pull from high to low, hug the tree.",
-        basic: "Grab the high pulleys on the cable machine, step forward, and pull the handles down and together in front of your waist.",
-        intermediate: "Keep your elbows slightly bent and locked in that position. Do not push the cables down; imagine wrapping your arms around a massive tree trunk.",
-        advanced: "Because dumbbells only provide resistance straight down (gravity), they lose tension at the bottom of a chest movement. The cables provide constant lateral tension. Crossing your hands over each other at the bottom forces a peak contraction in the sternal head of the pectoralis, pumping maximum blood into the lower chest." },
-      { name: "Heavy Dumbbell Shrugs", video: "rFsSeClGnNA", sets: 4, reps: "12 reps", rest: 60,
-        cue: "Pull straight up to ears, hold 1s.",
-        basic: "Grab heavy dumbbells, stand straight, and shrug your shoulders to your ears.",
-        intermediate: "Pull straight up. Do not roll your shoulders backward or forward. Hold the absolute top position for one full second before lowering the weight on a slow 3-second count.",
-        advanced: "The upper trapezius muscle is highly resistant to fatigue because it holds your head up all day. To force it to grow, you must use excessive mechanical overload (very heavy weight) combined with an isometric hold at the top. The hold cuts off oxygen to the muscle (metabolic stress), triggering hypertrophic adaptation." },
-      { name: "Farmer's Walks", video: "1uOs1hP3u4A", sets: 3, reps: "45 sec walk", rest: 90,
-        cue: "Chest up, shoulders back, walk.",
-        basic: "Pick up the heaviest dumbbells you can possibly hold without dropping them. Walk for 45 seconds.",
-        intermediate: "Keep your chest puffed out and your shoulders pinned back. Do not let the heavy weight drag your posture forward into a slouch.",
-        advanced: "This is an extreme time-under-tension (TUT) exercise. Your traps, forearms, and core must fire statically for 45 seconds to keep your spine from collapsing. This systemic neural overload triggers a massive localized blood flow response, completely flooding the upper back and shoulders." }
-    ],
-    after: [
-      { name: "Anabolic Window", when: "Right after the last set",
-        what: "Mix 1 flat scoop of Dymatize whey isolate and 5 g creatine (dose 3) into 500 ml of cold tap water.",
-        why: "Liquid whey isolate needs no digestion and hits your bloodstream in about 15 minutes, spiking insulin. That insulin helps carry the creatine into the muscle tissue while it is searching for nutrients." },
-      { name: "Glycogen Reload", when: "1 hour after the workout",
-        what: "Eat a big meal of dense carbs and protein, not a salad: 2 to 3 cups cooked white rice or pasta with 200 g lean meat, salted well.",
-        why: "The sodium pulls water into your cells and the carbs replace the glycogen you burned. A muscle trained with heavy weights over-compensates and stores more glycogen and water than before." },
-      { name: "Final Saturation", when: "Right before sleep",
-        what: "Mix your final 5 g creatine (dose 4) with 500 ml of water and drink it.",
-        why: "Your body does its tissue repair during deep sleep. A final dose keeps your cells saturated with fluid while growth hormone does its job." }
-    ]
-  },
-  {
-    id: "d2",
-    tab: "Day 2",
-    title: "V-Taper Expansion",
-    sub: "Back width and thickness. 3 exercises.",
-    exercises: [
-      { name: "Wide-Grip Lat Pulldowns", video: "7jBmlCq5QzQ", sets: 4, reps: "10-12 reps", rest: 90,
-        cue: "Sit perfectly upright, drive elbows into back pockets.",
-        basic: "Sit at the pulldown machine, grab the bar wide, and pull it down to your collarbone.",
-        intermediate: "Do not lean backward. If you lean back to a 45-degree angle, you turn the pulldown into a row and shift the tension to your middle back. Sit perfectly upright.",
-        advanced: "Treat your hands like meat hooks. Do not pull with your biceps. Drive your elbows straight down into your back pockets to strictly isolate the outer lats and force the teres major to stretch." },
-      { name: "Chest-Supported Machine Rows", video: "eS5kmxxsTr0", sets: 4, reps: "10-12 reps", rest: 90,
-        cue: "Pin your chest to the pad, squeeze shoulder blades together.",
-        basic: "Sit on the row machine with your chest pressed against the front pad. Pull the handles straight back.",
-        intermediate: "Do not let your chest pull away from the pad for even a millimeter. Pin it down and squeeze your shoulder blades together.",
-        advanced: "If you use momentum to jerk the weight back, your lower back takes the load. The pad is there to eliminate momentum entirely. Isolate the rhomboids by pulling strictly horizontally." },
-      { name: "Straight-Arm Cable Pulldowns", video: "lnec6DdscJU", sets: 4, reps: "12-15 reps", rest: 60,
-        cue: "Keep elbows locked with a slight bend, stretch armpits at the top.",
-        basic: "Stand at a high cable pulley. Grab a straight bar, lock your arms straight, and push the bar down in an arc until it hits your thighs.",
-        intermediate: "Keep a slight, locked bend in your elbows so your triceps don't do the work. Lean your torso forward.",
-        advanced: "This is pure fascial stretching. Let the cable pull your arms up high until you feel a deep, burning stretch deep inside your armpits. The deeper the stretch at the top, the wider the lat muscle will physically grow." }
-    ]
-  },
-  {
-    id: "d3",
-    tab: "Day 3",
-    title: "Lower Body",
-    sub: "Full lower-body session. 3 exercises. Day 3 of the creatine load (20 g in four doses).",
-    exercises: [
-      { name: "Sled Leg Press", video: "FciBR6C1knw", sets: 4, reps: "10-12 reps", rest: 120,
-        cue: "Never lock your knees. Push through your heels.",
-        basic: "Sit in the machine, place your feet shoulder-width apart on the platform, lower the weight toward your chest, and push it back up.",
-        intermediate: "Never lock your knees straight at the top of the movement. If you lock out, the entire mechanical load shifts from your muscles onto your knee joints. Keep a slight bend at the top. Push entirely through your heels, not your toes.",
-        advanced: "Depth dictates growth. Bring your knees down as close to your chest as possible to stretch the glute and quad fascia. However, the exact millimeter your lower back starts to curl off the bottom pad, stop and push. If you let your lower back round at the bottom under heavy weight, you risk herniating a spinal disc." },
-      { name: "Machine Leg Extensions", video: "uM86QE59Tgc", sets: 4, reps: "12-15 reps", rest: 90,
-        cue: "Toes back toward shins, squeeze at the top for 1 second.",
-        basic: "Sit on the machine, lock your shins behind the bottom pad, and kick your legs straight up until they are fully extended.",
-        intermediate: "Pull your toes back toward your shins (dorsiflexion) while you kick. Squeeze your quads at the very top and hold the weight completely still for 1 full second before lowering it.",
-        advanced: "This is a pure isolation movement targeting the rectus femoris. Because the quads are massive, they will flood with lactic acid by rep 8, creating an extreme chemical burn. The burn is a warning signal and does not mean the muscle has failed. Push through it to hit rep 15." },
-      { name: "Seated Leg Curls", video: "xdbEG3xGLI8", sets: 4, reps: "10-12 reps", rest: 90,
-        cue: "Pull down in 1 second, return in 3 seconds.",
-        basic: "Sit on the hamstring machine, lock your ankles on top of the pad, and pull your heels backward under the seat.",
-        intermediate: "Lock the thigh pad down so tightly against your legs that you cannot lift your body out of the seat. If your hips slide forward, you are using your body weight to cheat the movement instead of pulling with your hamstrings.",
-        advanced: "The hamstrings are fast-twitch dominant muscles that are prone to tearing. Control the negative. Pull the weight down explosively in 1 second, but resist the weight on the way up, taking 3 full seconds to return to the starting position. This eccentric load causes maximum hypertrophic damage without snapping the tendon." }
-    ]
-  },
-  {
-    id: "d4",
-    tab: "Day 4",
-    restDay: true,
-    title: "Rest Day",
-    sub: "Programmed deload. No gym, no weights. Work day.",
-    exercises: [],
-    notes: {
-      title: "Why today is a rest day",
-      basic: "Today is a complete physical rest day. You do not touch a single weight and you do not go to Planet Fitness. Go to your office, work your shift, come home, and do nothing physical.",
-      intermediate: "Avoiding the gym does not pause the protocol. Your calorie and creatine needs stay just as high. You still take your 20 g of creatine in four 5 g doses (morning, lunch, afternoon, night). You still eat large amounts of complex carbohydrates and pure lean protein, and you still separate the eggs and throw away every yolk to keep dietary fat at zero.",
-      advanced: "Growth happens during the supercompensation phase, which needs a total break from mechanical tension. Your central nervous system is taxed from the lower-body session and your upper-body fascia is still repairing from the weekend. While you sit at your desk, the 24-hour deload and the insulin spikes from your food help move the final 20 g of creatine into your muscles. This brings your cells to full saturation before you return to the gym on Wednesday."
-    }
-  }
-  ,{
     id: "d5",
-    tab: "Day 5",
-    title: "Chest & Shoulders, Heavier",
-    sub: "Same 6 exercises as Day 1, made harder with three new rules. Gym at 2:00 PM.",
-    exercises: [
-      { name: "Incline Dumbbell Press (Upper Chest)", video: "8fXfwG4ftaQ", sets: 4, reps: "10-12 reps", rest: 90,
-        dropHint: DROP_HINT_DB,
-        cue: "30-degree bench, lower over 3 seconds. Drop set on set 4.",
-        how: "Set the bench to a 30-degree angle (two notches up). Tuck your elbows slightly at a 45-degree angle. Lower the dumbbells slowly over 3 seconds all the way down to chest level, then press straight up without locking your elbows. Do a drop set on Set 4." },
-      { name: "Seated Machine Chest Press (Mid-Chest Thickness)", video: "VHIlmOPMWWs", sets: 4, reps: "10-12 reps", rest: 90,
-        dropHint: DROP_HINT_PIN,
-        cue: "Handles at mid-chest, 3 seconds back. Drop set on set 4.",
-        how: "Adjust the seat so the handles line up with the middle of your chest. Pull your shoulders back against the pad, keep your elbows slightly below your shoulders, and press forward. Take 3 full seconds to let the handles come back. Do a drop set on Set 4." },
-      { name: "Pec Deck Machine Flyes (Outer Chest Stretch)", video: "a9vQ_hwIksU", sets: 3, reps: "12-15 reps", rest: 60,
-        dropHint: DROP_HINT_PIN,
-        cue: "Squeeze 1 second, open slowly over 3 seconds. Drop set on set 3.",
-        how: "Sit tall with your chest pushed out and a slight bend in your elbows. Bring the handles together in front of your chest and squeeze hard for 1 full second. Let your arms open slowly over 3 seconds until you feel a deep stretch across your chest. Do a drop set on Set 3." },
-      { name: "Seated Dumbbell Shoulder Press (Shoulder Size)", video: "k6tzKisR3NY", sets: 4, reps: "10-12 reps", rest: 90,
-        dropHint: DROP_HINT_DB,
-        cue: "Dumbbells at ear level, lower over 3 seconds. Drop set on set 4.",
-        how: "Set the bench nearly upright (one notch back from straight 90 degrees). Start with the dumbbells at ear level and press straight overhead. Lower them slowly over 3 seconds back to your ears. Do a drop set on Set 4." },
-      { name: "Dumbbell Lateral Raises (Side Shoulder Width, V-Taper)", video: "lMYs7FY8os4", sets: 4, reps: "12-15 reps", rest: 60,
-        dropHint: DROP_HINT_DB,
-        cue: "No swinging, lower over 3 seconds. Drop set on set 4.",
-        how: "Stand straight, lean slightly forward, and raise the dumbbells out to your sides until your elbows reach shoulder height. Do not swing your body. Lower them slowly over 3 seconds. Do a drop set on Set 4." },
-      { name: "Heavy Dumbbell Shrugs + Farmer's Walk (Upper Traps & Frame)", video: "rFsSeClGnNA",
-        videos: [{ label: "shrugs", id: "rFsSeClGnNA" }, { label: "farmer's walk", id: "1uOs1hP3u4A" }], sets: 4, reps: "12-15 shrugs + 30 sec walk", rest: 60,
-        cue: "Hold 1 second at the top, then walk until your grip gives out.",
-        how: "Grab heavy dumbbells, pull your shoulders straight up toward your ears, and hold at the top for 1 full second on every rep. After rep 15, do not drop the weights. Walk across the gym floor for 30 seconds until your grip gives out." }
-    ],
-    notes: {
-      title: "How today is harder than Day 1",
-      items: [
-        ["Increase the weight", "Your muscles are now loaded with creatine and water. Add 5 lbs to your dumbbells and move the pin down 1 plate on every machine compared to what you lifted on Day 1."],
-        ["3-second lowering rule", "Do not let the weights drop fast. Count 3 full seconds while lowering the weight on every single rep."],
-        ["Final-set drop sets, no rest", DROP_SET_RULE]
-      ]
-    }
-  }
-  ,{
-    id: "d6",
-    tab: "Day 6",
-    title: "Back, Heavier",
-    sub: "Maintenance phase starts today. Gym 5:00 to 6:00 PM. Drop sets on all 6 exercises.",
-    exercises: [
-      { name: "Wide-Grip Lat Pulldown (Upper Back Width, V-Taper)", target: { main: "100 - 115 lbs", drop: "70 - 85 lbs" }, video: "7jBmlCq5QzQ", sets: 4, reps: "10-12 reps", rest: 90,
-        dropHint: DROP_HINT_PIN,
-        cue: "Elbows toward the floor, 3 seconds up. Drop set on set 4.",
-        how: "Grip the bar wide outside your shoulders, lean back slightly, and pull the bar straight down to your upper chest while driving your elbows toward the floor. Take 3 full seconds to let the bar rise all the way up until you feel a deep stretch under your armpits." },
-      { name: "Seated Cable Row, Close V-Bar Grip (Mid-Back Thickness)", target: { main: "100 - 120 lbs", drop: "70 - 85 lbs" }, video: "wAU8VdcRAMQ", sets: 4, reps: "10-12 reps", rest: 90,
-        dropHint: DROP_HINT_PIN,
-        cue: "Squeeze 1 second, lower back still, 3 seconds forward. Drop set on set 4.",
-        how: "Sit tall with your chest pushed out and pull the handle directly into your stomach while squeezing your shoulder blades together for 1 full second. Keep your lower back still (do not swing back and forth) and take 3 full seconds to let your arms stretch forward." },
-      { name: "Seated Machine Row, Chest-Supported (Lower Lat Sweep)", target: { main: "90 - 110 lbs", drop: "60 - 75 lbs" }, video: "azN0upTD8Go", sets: 4, reps: "10-12 reps", rest: 90,
-        dropHint: DROP_HINT_PIN,
-        cue: "Chest on the pad, pull to the hip, lower over 3 seconds. Drop set on set 4.",
-        how: "Sit with your chest pressed firmly against the pad so your lower back cannot swing. Pull the handles back toward your hip (not your chest), keeping your elbows tight against your sides. Lower the weight slowly over 3 seconds until your shoulders stretch forward before pulling again. Pull the pin for your drop set on set 4." },
-      { name: "Straight-Arm Cable Pulldown (Pure Lat Isolation)", target: { main: "40 - 50 lbs", drop: "25 - 30 lbs" }, video: "lnec6DdscJU", sets: 3, reps: "12-15 reps", rest: 60,
-        dropHint: DROP_HINT_PIN,
-        cue: "Arc to the thighs, squeeze 1 second, return over 3 seconds. Drop set on set 3.",
-        how: "Stand a step back from a high cable, keep your arms nearly straight, and push the bar or rope down in an arc until it touches your thighs. Hold the squeeze in the sides of your back for 1 second, then let the cable slowly pull your arms back up over 3 seconds." },
-      { name: "Reverse Pec Deck Machine (Rear Shoulders & Posture)", target: { main: "55 - 70 lbs", drop: "35 - 45 lbs" }, video: "H5UxZFl0lgk", sets: 4, reps: "12-15 reps", rest: 60,
-        dropHint: DROP_HINT_PIN,
-        cue: "Shoulders down away from ears, 3 seconds back. Drop set on set 4.",
-        how: "Use the same Pec Deck machine as Day 5, but sit facing the pad. Pull your arms straight back using the backs of your shoulders. Keep your shoulders pushed down away from your ears and take 3 seconds to return to the start." },
-      { name: "Dumbbell Hammer Curls (Biceps & Forearm Thickness)", target: { main: "25 - 30 lb dumbbells", drop: "15 - 20 lb dumbbells" }, video: "4zVbjuh_hsE", sets: 4, reps: "10-12 reps", rest: 60,
-        dropHint: DROP_HINT_DB,
-        cue: "Palms facing each other, elbows still, lower over 3 seconds. Drop set on set 4.",
-        how: "Stand straight holding dumbbells with your palms facing each other (thumbs pointing up) and curl the weights up without moving your elbows forward. Lower the dumbbells slowly over 3 full seconds all the way down until your arms are straight." }
-    ],
-    notes: {
-      title: "Rules for today",
-      items: [
-        ["Maintenance phase starts", "Your 5-day loading phase is over and your muscles are full. From today take only ONE 5 g scoop of creatine per day. Do not take 4 scoops, or your body will flush it out and upset your stomach."],
-        ["Go heavier than Day 2", "Move the pin down 1 plate on every machine and grab dumbbells 5 lbs heavier than Day 2 (Sunday)."],
-        ["The 3-second rule", "Take 3 full seconds to let the weight stretch your back on every single rep. Do not let the stack slam down."],
-        ["How to test your weight", "If you hit 12 reps easily on set 1, the weight is too light. Move the pin 1 plate heavier for sets 2, 3 and 4. During your 90-second rest after set 3, type the exact weight you used into the Weight used box so your next back day has real numbers. Target ranges are shown under each exercise."],
-        ["Final-set drop sets, all 6 exercises", DROP_SET_RULE]
-      ]
-    }
-  }
-  ,{
-    id: "d7",
-    tab: "Day 7",
-    title: "Legs",
-    sub: "Maintenance phase. Gym 5:00 to 6:00 PM. Drop sets on all 6 exercises.",
-    exercises: [
-      { name: "Seated Leg Press Machine (Quads & Overall Leg Mass)", target: { main: "180 - 220 lbs", drop: "130 - 150 lbs" }, video: "S4c9EYGYDA8", sets: 4, reps: "10-12 reps", rest: 90,
-        dropHint: DROP_HINT_PIN,
-        cue: "Slow 3-second lowering to 90 degrees. Drop set on set 4.",
-        how: "Place your feet hip-width apart in the middle of the platform and lower the sled slowly over 3 full seconds until your knees are at a 90-degree angle. Push through your heels to press the weight back up, stopping just before your knees lock out." },
-      { name: "Dumbbell Goblet Squat (Quad Sweep & Core Depth)", target: { main: "40 - 50 lb dumbbell", drop: "25 - 35 lb dumbbell" }, video: "7-80HiXX1K8", sets: 4, reps: "10-12 reps", rest: 90,
-        dropHint: DROP_HINT_DB,
-        cue: "Chest tall, sit down over 3 seconds. Drop set on set 4.",
-        how: "Hold one heavy dumbbell vertically against your chest with both hands, keep your chest tall, and sit your hips straight down over 3 full seconds until your thighs are parallel to the floor. Drive hard through your mid-foot to stand back up without leaning your upper body forward." },
-      { name: "Dumbbell Romanian Deadlift, RDL (Hamstrings & Glutes)", target: { main: "35 - 45 lb dumbbells", drop: "25 - 30 lb dumbbells" }, video: "hu3jRvTc_po", sets: 4, reps: "10-12 reps", rest: 90,
-        dropHint: DROP_HINT_DB,
-        cue: "Hips back for 3 seconds, back flat. Drop set on set 4.",
-        how: "Stand with your feet hip-width apart, keep a slight bend in your knees, and push your hips straight back for 3 seconds while sliding the dumbbells down the front of your legs until they reach mid-shin. Keep your back completely flat and drive your hips forward to stand back up." },
-      { name: "Leg Extension Machine (Front Quad Definition)", target: { main: "85 - 105 lbs", drop: "55 - 70 lbs" }, video: "uM86QE59Tgc", sets: 4, reps: "12-15 reps", rest: 60,
-        dropHint: DROP_HINT_PIN,
-        cue: "Squeeze 1 second, lower over 3 seconds. Drop set on set 4.",
-        how: "Line your knees up with the machine's pivot point, hold the side handles tightly, and kick your legs all the way up until they are straight while squeezing your quads for 1 full second. Lower the pad slowly over 3 full seconds so the weight stack never slams down." },
-      { name: "Seated Leg Curl Machine (Back of Legs / Hamstrings)", target: { main: "80 - 100 lbs", drop: "55 - 65 lbs" }, video: "xdbEG3xGLI8", sets: 4, reps: "12-15 reps", rest: 60,
-        dropHint: DROP_HINT_PIN,
-        cue: "Squeeze 1 second, return over 3 seconds. Drop set on set 4.",
-        how: "Set the ankle pad just above your heels, lock the thigh pad tightly over your lap, and pull your heels down and back as far as possible for a 1-second squeeze. Let your legs rise back up slowly over 3 full seconds to keep constant tension on your hamstrings." },
-      { name: "Standing Calf Raise Machine (Lower Leg Size)", target: { main: "100 - 130 lbs", drop: "70 - 90 lbs" }, video: "yQZDGjL-xT4", sets: 4, reps: "15-20 reps", rest: 60,
-        dropHint: DROP_HINT_PIN,
-        cue: "Hold the top 1 second, lower over 3 seconds. Drop set on set 4.",
-        how: "Place the balls of your feet on the step, keep your knees straight, and push all the way up onto your tiptoes while holding the top squeeze for 1 full second. Lower your heels slowly over 3 seconds below the step until you feel a deep stretch in your calves." }
-    ],
-    notes: {
-      title: "Rules for today",
-      items: [
-        ["3-second lowering", "Count 3 full seconds on the way down on every single rep."],
-        ["Final-set drop set", DROP_SET_RULE],
-        ["Log your numbers", "Fill in the Weight used and Drop-set weight boxes between sets so your next legs day has real numbers."],
-        ["Maintenance phase", "Take only ONE 5 g creatine scoop today, in the post-workout shaker. Saturday is your full rest day."]
-      ]
-    }
-  }
-  ,{
-    id: "d9",
-    tab: "Day 9",
+    tab: "Chest",
     title: "Chest & Shoulders",
-    sub: "Same 6 exercises as Day 1 and Day 5. Maintenance phase. Gym 1:00 to 2:00 PM.",
+    sub: "6 exercises, plus 2 optional leg exercises.",
     exercises: [
       { name: "Incline Dumbbell Press (Upper Chest Thickness)", target: { main: "35 - 45 lb dumbbells", drop: "25 - 30 lb dumbbells" }, video: "8fXfwG4ftaQ", sets: 4, reps: "10-12 reps", rest: 90,
         dropHint: DROP_HINT_DB,
@@ -479,23 +261,13 @@ const DAYS = [
       { name: "Heavy Dumbbell Shrugs + Farmer's Walk Combo (Upper Traps & Forearms)", target: { main: "50 - 65 lb dumbbells", drop: "" }, videos: [{ label: "shrugs", id: "rFsSeClGnNA" }, { label: "farmer's walk", id: "1uOs1hP3u4A" }], sets: 4, reps: "12-15 shrugs + 30 sec walk", rest: 60,
         cue: "Hold 1 second at the top, walk 30 seconds after every set. No drop set.",
         how: "Grab two heavy dumbbells, pull your shoulders straight up toward your ears, hold the squeeze at the top for 1 full second, and lower for 3 seconds. Right after your 15th shrug on every single set, do not put the dumbbells down. Immediately walk across the gym floor for 30 seconds before resting. There is no drop set on this exercise." }
-    ],
-    notes: {
-      title: "How today compares to Day 1 and Day 5",
-      items: [
-        ["Same workout", "You do the exact same 6 exercises as Day 1 and Day 5. Keep the same movements for 6 to 8 weeks so your body stops learning the coordination and focuses on growing bigger and lifting heavier."],
-        ["Beat Wednesday (progressive overload)", "Look at what you lifted on Day 5. Either do 1 to 2 more reps on every set with the same weight, or if you easily hit 12 reps, go up 5 lbs on dumbbells and 1 plate on machines. If your Day 5 boxes were blank, use the target weights shown under each exercise."],
-        ["Different creatine and food", "Maintenance phase: only ONE 5 g scoop of creatine for the whole day, inside your post-workout shaker. After the gym use 100% pure liquid egg whites, not whole eggs."],
-        ["Drop set (last set of exercises 1 to 5)", DROP_SET_RULE],
-        ["Rules", "3-second lowering on every rep. Sip 1 liter of plain water between sets. Fill in the Weight used and Drop-set weight boxes."]
-      ]
-    }
-  }
-  ,{
-    id: "d10",
-    tab: "Day 10",
+    ].concat(EXTRA_LEGS)
+  },
+  {
+    id: "d6",
+    tab: "Back",
     title: "Back & Biceps",
-    sub: "Same 6 exercises as Day 6. Maintenance phase. Gym 7:30 to 8:30 PM.",
+    sub: "6 exercises, plus 2 optional leg exercises.",
     exercises: [
       { name: "Wide-Grip Lat Pulldown (Upper Back Width, V-Taper)", target: { main: "105 - 120 lbs", drop: "75 - 85 lbs" }, video: "7jBmlCq5QzQ", sets: 4, reps: "10-12 reps", rest: 90,
         dropHint: DROP_HINT_PIN,
@@ -521,238 +293,97 @@ const DAYS = [
         dropHint: DROP_HINT_DB,
         cue: "Elbows pinned to ribs, squeeze 1 second, lower over 3 seconds. Drop set on set 4.",
         how: "Stand tall holding two dumbbells at your sides with your palms facing each other (like holding a hammer), keep your elbows pinned to your ribs, and curl both weights up at the same time. Squeeze at the top for 1 second, then lower the dumbbells slowly over 3 full seconds until your arms are completely straight." }
-    ],
-    notes: {
-      title: "How today compares to Day 2 and Day 6",
-      items: [
-        ["Same workout as Day 6", "You do the exact same 6 locked-in exercises as Thursday (Seated Machine Row for exercise 3 and Reverse Pec Deck for exercise 5). Keeping the same movements lets your nervous system lock in the form so all your effort goes into building a thicker back and arms."],
-        ["Beat Thursday (progressive overload)", "Check the weights you logged on Day 6. Either do 1 to 2 more reps on every set with that exact same weight, or if you hit 12 reps on Thursday, move the pin 1 plate heavier (or go up 5 lbs on dumbbells). If you did not log them, use the target weights shown under each exercise."],
-        ["Same creatine and food as Day 6", "Maintenance phase: only ONE 5 g scoop of creatine for the whole day, inside your post-workout whey shaker. One hour later eat 100% pure liquid egg whites, with no whole eggs and no oil."],
-        ["Drop set (last set of every exercise)", DROP_SET_RULE],
-        ["Rules", "3-second lowering on every rep. Sip 1 liter of plain water between sets. Fill in the Weight used and Drop-set weight boxes."]
-      ]
-    }
+    ].concat(EXTRA_LEGS)
+  },
+  {
+    id: "d7",
+    tab: "Legs",
+    title: "Legs",
+    sub: "6 exercises. Do it in the weeks you have a third day.",
+    exercises: [
+      { name: "Seated Leg Press Machine (Quads & Overall Leg Mass)", target: { main: "180 - 220 lbs", drop: "130 - 150 lbs" }, video: "S4c9EYGYDA8", sets: 4, reps: "10-12 reps", rest: 90,
+        dropHint: DROP_HINT_PIN,
+        cue: "Slow 3-second lowering to 90 degrees. Drop set on set 4.",
+        how: "Place your feet hip-width apart in the middle of the platform and lower the sled slowly over 3 full seconds until your knees are at a 90-degree angle. Push through your heels to press the weight back up, stopping just before your knees lock out." },
+      { name: "Dumbbell Goblet Squat (Quad Sweep & Core Depth)", target: { main: "40 - 50 lb dumbbell", drop: "25 - 35 lb dumbbell" }, video: "7-80HiXX1K8", sets: 4, reps: "10-12 reps", rest: 90,
+        dropHint: DROP_HINT_DB,
+        cue: "Chest tall, sit down over 3 seconds. Drop set on set 4.",
+        how: "Hold one heavy dumbbell vertically against your chest with both hands, keep your chest tall, and sit your hips straight down over 3 full seconds until your thighs are parallel to the floor. Drive hard through your mid-foot to stand back up without leaning your upper body forward." },
+      { name: "Dumbbell Romanian Deadlift, RDL (Hamstrings & Glutes)", target: { main: "35 - 45 lb dumbbells", drop: "25 - 30 lb dumbbells" }, video: "hu3jRvTc_po", sets: 4, reps: "10-12 reps", rest: 90,
+        dropHint: DROP_HINT_DB,
+        cue: "Hips back for 3 seconds, back flat. Drop set on set 4.",
+        how: "Stand with your feet hip-width apart, keep a slight bend in your knees, and push your hips straight back for 3 seconds while sliding the dumbbells down the front of your legs until they reach mid-shin. Keep your back completely flat and drive your hips forward to stand back up." },
+      { name: "Leg Extension Machine (Front Quad Definition)", target: { main: "85 - 105 lbs", drop: "55 - 70 lbs" }, video: "uM86QE59Tgc", sets: 4, reps: "12-15 reps", rest: 60,
+        dropHint: DROP_HINT_PIN,
+        cue: "Squeeze 1 second, lower over 3 seconds. Drop set on set 4.",
+        how: "Line your knees up with the machine's pivot point, hold the side handles tightly, and kick your legs all the way up until they are straight while squeezing your quads for 1 full second. Lower the pad slowly over 3 full seconds so the weight stack never slams down." },
+      { name: "Seated Leg Curl Machine (Back of Legs / Hamstrings)", target: { main: "80 - 100 lbs", drop: "55 - 65 lbs" }, video: "xdbEG3xGLI8", sets: 4, reps: "12-15 reps", rest: 60,
+        dropHint: DROP_HINT_PIN,
+        cue: "Squeeze 1 second, return over 3 seconds. Drop set on set 4.",
+        how: "Set the ankle pad just above your heels, lock the thigh pad tightly over your lap, and pull your heels down and back as far as possible for a 1-second squeeze. Let your legs rise back up slowly over 3 full seconds to keep constant tension on your hamstrings." },
+      { name: "Standing Calf Raise Machine (Lower Leg Size)", target: { main: "100 - 130 lbs", drop: "70 - 90 lbs" }, video: "yQZDGjL-xT4", sets: 4, reps: "15-20 reps", rest: 60,
+        dropHint: DROP_HINT_PIN,
+        cue: "Hold the top 1 second, lower over 3 seconds. Drop set on set 4.",
+        how: "Place the balls of your feet on the step, keep your knees straight, and push all the way up onto your tiptoes while holding the top squeeze for 1 full second. Lower your heels slowly over 3 seconds below the step until you feel a deep stretch in your calves." }
+    ]
   }
 ];
-/* Day 2 fueling: potatoes before the gym, egg whites after, fish at night */
-DAYS[1].before = [
-  { name: "Pre-Workout Meal", when: "Before you leave for the gym",
-    what: "Eat the air-fryer potatoes and take your second 5 g creatine dose (dose 2) with them.",
-    why: "Complex carbohydrates now give you the fuel for heavy pulling." }
-];
-DAYS[1].after = [
-  { name: "Dry Shaker", when: "The minute you finish the straight-arm pulldowns",
-    what: "At the gym water fountain, drink your dry shaker: whey isolate plus your third 5 g creatine dose (dose 3).",
-    why: "This is the bridge between the gym and the egg whites. Fast whey and creatine start repair right away." },
-  { name: "Post-Workout Meal", when: "Back home after the gym",
-    what: "Eat the remaining potatoes with pure egg whites. Throw away every single yolk.",
-    why: "Egg white albumin digests fast and repairs torn tissue. With fat at zero, the insulin spike from the potatoes shunts the protein straight into the muscle with no digestive delay." },
-  { name: "Fish and Final Creatine", when: "Tonight, before sleep",
-    what: "Eat the fish and take your fourth and final 5 g creatine dose (dose 4).",
-    why: "The amino acids from the fish feed your muscles while you sleep." }
-];
 
-/* Day 3 fueling: no work day, so the timing is fully under your control */
-DAYS[2].before = [
-  { name: "Morning Creatine", when: "The second your feet hit the floor",
-    what: "Take your first 5 g creatine dose (dose 1).",
-    why: "Tomorrow's 20 g load pushes your cells to the top of the saturation phase. Use heavy salt on your food today." },
-  { name: "Pre-Workout Meal", when: "90 minutes before the gym",
-    what: "Eat your carbohydrate meal, heavily salted, and take your second 5 g creatine dose (dose 2).",
-    why: "The 90-minute carbohydrate timing fuels the leg session. You control your kitchen and your clock today, so no skipping it." }
+/* Shared by all three workouts. Times are relative because workout days change every week. */
+const RULES = [
+  ["Beat last time", "Look at the weight you logged last time. Do 1 to 2 more reps on every set with that same weight, or if you already hit the top of the rep range, go up 5 lbs on dumbbells or 1 plate on machines. If a box is blank, use the target weight."],
+  ["3-second lowering", "Count 3 full seconds on the way down on every single rep."],
+  ["Drop set (last set)", DROP_SET_RULE],
+  ["Log your numbers", "Fill in the weight boxes between sets. Sip 1 liter of plain water during the workout."]
 ];
-DAYS[2].after = [
-  { name: "Dry Shaker", when: "The minute you finish the seated leg curls",
-    what: "At the Planet Fitness fountain, drink your dry shaker: whey isolate plus your third 5 g creatine dose (dose 3).",
-    why: "Fast whey and creatine start repair right away." },
-  { name: "Post-Workout Meal", when: "1 hour after the shaker, at home",
-    what: "Go straight home. Eat egg whites (no yolks) and heavily salted potatoes, the same meal as Day 2.",
-    why: "The potatoes spike insulin and drive the nutrients into your legs." },
-  { name: "Night Meal", when: "Evening",
-    what: "Take your fourth and final 5 g creatine dose (dose 4) with your night meal. No caffeine after 6:00 PM.",
-    why: "This completes the 20 g for the day. Caffeine late in the day hurts the sleep your legs recover in." }
-];
-
-/* Day 4: rest day checklist */
-DAYS[3].beforeTitle = "Today's checklist";
-DAYS[3].before = [
-  { name: "Morning Creatine", when: "The second you wake up",
-    what: "Take your first 5 g creatine dose (dose 1).",
-    why: "Part of the 20 g load, in four 5 g doses." },
-  { name: "Lunch Creatine", when: "Lunch",
-    what: "Take your second 5 g creatine dose (dose 2) with lunch.",
-    why: "Keeps the load spread evenly through the day." },
-  { name: "Afternoon Creatine", when: "Afternoon",
-    what: "Take your third 5 g creatine dose (dose 3).",
-    why: "Keeps the load spread evenly through the day." },
-  { name: "Night Creatine", when: "Night",
-    what: "Take your fourth and final 5 g creatine dose (dose 4).",
-    why: "Completes the 20 g for the day." },
-  { name: "Food, All Day", when: "Every meal",
-    what: "Eat large amounts of complex carbohydrates and pure lean protein. Separate the eggs and throw away every yolk.",
-    why: "Fat stays at zero while the insulin spikes from your food help move creatine into the muscle." }
-];
-
-/* Day 5 fueling: follows the 4-dose workout pattern */
-DAYS[4].beforeTitle = "Before the gym";
-DAYS[4].before = [
-  { name: "Morning Dose", when: "6:45 AM",
-    what: "Eat breakfast (carbs + protein) and take 5 g creatine (dose 1).",
-    why: "Start of the 4-dose, 20 g day." },
-  { name: "Safety Training", when: "8:00 AM to 12:00 PM",
-    what: "Drink 1 liter of water. Zero fatty food or donuts.",
-    why: "Keep fat low and stay hydrated before the gym." },
-  { name: "Pre-Workout Meal", when: "12:30 PM (90 minutes before the gym)",
-    what: "Eat a large plate of potatoes or rice with lean protein (fish, chicken, or egg whites), and take 5 g creatine (dose 2) with water. Before you leave, pack your dry shaker in your gym bag (1 scoop whey + 5 g creatine, dose 3).",
-    why: "Carbohydrates now fuel the session at 2:00 PM." }
-];
-DAYS[4].after = [
-  { name: "Post-Workout Shaker", when: "3:00 PM, at the gym fountain",
-    what: "Fill your dry shaker with water (1 scoop chocolate whey + 5 g creatine, dose 3) and drink it immediately after your last set.",
-    why: "Fast protein and creatine start repair right away." },
-  { name: "Post-Workout Solid Meal", when: "4:00 PM (1 hour after the shaker)",
-    what: "Eat heavily salted potatoes or rice with 1 cup (250 ml) liquid egg whites. Zero yolks, zero fat.",
-    why: "Carbs and protein with no fat refill the muscle." },
-  { name: "Final Night Meal", when: "8:30 PM",
-    what: "Eat white fish or chicken with salted cucumbers, and take 5 g creatine (dose 4). This finishes your 5-day 20 g loading phase.",
-    why: "Completes the loading phase." },
-  { name: "Sleep", when: "10:00 PM",
-    what: "Lights out. Recovery happens while you sleep.",
-    why: "Tissue repair and growth hormone release happen during deep sleep." }
-];
-
-/* Day 6: maintenance phase, one 5 g scoop per day */
-DAYS[5].beforeTitle = "Before the gym";
-DAYS[5].before = [
+const BEFORE = [
   { name: "Breakfast", when: "Morning",
-    what: "Eat 2 to 3 whole eggs plus a splash of liquid egg whites, with carbs. 0 g creatine.",
-    why: "Maintenance phase: creatine is taken once, after the gym." },
-  { name: "Work Lunch", when: "12:00 PM",
-    what: "Eat a normal packed meal (carbs plus fish or chicken). 0 g creatine.",
-    why: "Normal fuel for the day." },
-  { name: "Pre-Workout Fuel", when: "3:30 PM to 4:00 PM",
-    what: "Eat a plate of potatoes or rice with lean protein (or bananas and rice cakes if you are still at your desk). 0 g creatine.",
-    why: "Carbohydrates now fuel the back session." }
-];
-DAYS[5].after = [
-  { name: "Post-Workout Shaker", when: "6:00 PM, at the gym fountain",
-    what: "Right after your last set, drink 1 scoop chocolate whey plus your ONLY 5 g creatine scoop of the day in cold water. If you already took 5 g of creatine earlier today, put ONLY whey in the shaker and do not take a second scoop.",
-    why: "Fast protein and the day's single creatine scoop." },
-  { name: "Post-Workout Solid Meal", when: "7:00 PM, at home",
-    what: "Eat heavily salted potatoes or rice with 1 cup (250 ml) liquid egg whites. Zero whole eggs, zero fat.",
-    why: "Carbs and protein with no fat refill the muscle." },
-  { name: "Final Night Meal", when: "9:00 PM",
-    what: "Eat white fish or chicken breast. Zero creatine with this meal.",
-    why: "Lean protein before sleep." },
-  { name: "Sleep", when: "10:00 PM",
-    what: "In bed, eyes closed.",
-    why: "Tissue repair and growth hormone release happen during deep sleep." }
-];
-
-/* Day 7: legs, maintenance phase */
-DAYS[6].beforeTitle = "Before the gym";
-DAYS[6].before = [
-  { name: "Morning Breakfast", when: "7:00 AM",
-    what: "Eat 2 to 3 whole eggs plus a splash of liquid egg whites, with carbs (oats, toast, or potatoes). 0 g creatine.",
-    why: "Maintenance phase: creatine is taken once, after the gym." },
-  { name: "Work Lunch", when: "12:00 PM",
-    what: "Eat your normal packed lunch (rice or potatoes with fish or chicken). 0 g creatine.",
-    why: "Normal fuel for the day." },
-  { name: "Pre-Workout Meal", when: "3:30 PM (90 minutes before the gym)",
-    what: "Eat your packed plate of potatoes or rice with lean protein (or bananas and rice cakes if you are out of the office). 0 g creatine.",
-    why: "Carbohydrates now fuel the leg session." }
-];
-DAYS[6].after = [
-  { name: "Post-Workout Shaker", when: "6:00 PM, at the gym water fountain",
-    what: "Fill your dry shaker with cold water (1 scoop chocolate whey + your ONLY 5 g creatine scoop of the day) and drink it immediately after your last set.",
-    why: "Fast protein and the day's single creatine scoop." },
-  { name: "Post-Workout Solid Meal", when: "7:00 PM, at home",
-    what: "Eat heavily salted potatoes or rice with 1 cup (250 ml) pure liquid egg whites. Zero yolks, zero fat. 0 g creatine.",
-    why: "Carbs and protein with no fat refill the muscle." },
-  { name: "Final Night Meal", when: "9:00 PM",
-    what: "Eat white fish or chicken breast. 0 g creatine.",
-    why: "Lean protein before sleep." },
-  { name: "Sleep", when: "10:00 PM",
-    what: "Get in bed. Saturday is your full rest day.",
-    why: "Tissue repair and growth hormone release happen during deep sleep." }
-];
-DAYS[5].after.push({ name: "Pack for Tomorrow", when: "Tonight, after your meal",
-  what: "Put your dry shaker (1 scoop chocolate whey + 1 single 5 g creatine scoop) in your gym bag. Pack two containers: your 12:00 PM lunch and your 3:30 PM pre-workout meal (potatoes or rice with fish or chicken). No more creatine tonight.",
-  why: "Everything ready means zero guesswork tomorrow." });
-
-/* Day 9: chest and shoulders, maintenance phase, Sunday */
-DAYS[7].beforeTitle = "Before the gym";
-DAYS[7].before = [
-  { name: "Morning Breakfast", when: "9:00 AM",
-    what: "Eat 3 whole eggs scrambled with a splash of liquid egg whites, plus oatmeal, toast, or potatoes. Drink 2 big glasses of water (500 ml). 0 g creatine.",
-    why: "Keep the yolks in the morning to support natural testosterone." },
-  { name: "Pre-Workout Meal", when: "11:30 AM (90 minutes before the gym)",
-    what: "Eat a large plate of white rice or potatoes with white fish or chicken breast, and drink 500 ml water. 0 g creatine. Bag prep: put 1 scoop chocolate whey + your ONLY 5 g creatine scoop of the day in your dry shaker and pack it in your gym bag.",
-    why: "Carbohydrates now fuel the session. Packing the shaker now means nothing is forgotten." }
-];
-DAYS[7].after = [
-  { name: "Post-Workout Shaker", when: "2:00 PM, at the gym water fountain",
-    what: "Fill your dry shaker with cold water (1 scoop chocolate whey + 5 g creatine) and drink it immediately after finishing exercise 6.",
-    why: "Fast protein and the day's single creatine scoop." },
-  { name: "Post-Workout Solid Meal", when: "3:00 PM (1 hour after the shaker), zero fat",
-    what: "Eat a large plate of heavily salted potatoes or white rice with 1 cup (250 ml) of 100% pure liquid egg whites cooked in a pan. Zero whole eggs, zero yolks, zero oil or butter. Drink 500 ml water. 0 g creatine.",
-    why: "No fat means the carbs and protein absorb fast." },
-  { name: "Evening Meal", when: "6:00 PM",
-    what: "Eat a normal portion of rice or potatoes with chicken breast or white fish. 0 g creatine.",
-    why: "Normal fuel for recovery." },
-  { name: "Final Night Meal", when: "8:30 PM",
-    what: "Eat white fish or chicken breast with salted cucumbers or green veggies. 0 g creatine.",
-    why: "Lean protein before sleep." },
-  { name: "Sleep", when: "10:00 PM",
-    what: "In bed for your Monday work recovery.",
-    why: "Tissue repair and growth hormone release happen during deep sleep." }
-];
-
-/* Day 10: back and biceps, maintenance phase, Monday evening session */
-DAYS[8].beforeTitle = "Before the gym";
-DAYS[8].before = [
-  { name: "Breakfast", when: "7:00 AM",
     what: "Eat 3 whole eggs plus a splash of liquid egg whites, with oats, toast, or potatoes. 0 g creatine.",
-    why: "Maintenance phase: creatine is taken once, after the gym." },
-  { name: "Work Lunch", when: "12:00 PM",
-    what: "Eat white rice or potatoes with chicken breast or white fish. 0 g creatine.",
-    why: "Normal fuel for the day." },
+    why: "The creatine is taken once, after the gym." },
   { name: "Pre-Workout Meal", when: "90 minutes before the gym",
-    what: "Eat a plate of white rice or potatoes with lean protein (chicken or fish). 0 g creatine.",
-    why: "Carbohydrates now fuel the back session." },
-  { name: "Pack Your Shaker", when: "7:05 PM, before you leave",
-    what: "Put 1 scoop chocolate whey + your ONLY 5 g creatine scoop for today into your dry shaker bottle (no water yet) and put it in your gym bag.",
+    what: "Eat a plate of white rice or potatoes with chicken breast or white fish. 0 g creatine.",
+    why: "Carbohydrates now fuel the session." },
+  { name: "Pack Your Shaker", when: "Before you leave",
+    what: "Put 1 scoop chocolate whey + your ONLY 5 g creatine scoop of the day in your dry shaker (no water yet) and put it in your gym bag.",
     why: "Nothing to remember at the gym fountain." }
 ];
-DAYS[8].after = [
-  { name: "Post-Workout Shaker", when: "8:30 PM, at the gym water fountain",
-    what: "Fill your dry shaker with cold water (1 scoop chocolate whey + 5 g creatine) and drink it immediately after finishing set 4 of the Hammer Curls.",
+const AFTER = [
+  { name: "Post-Workout Shaker", when: "Right after your last set",
+    what: "Fill your shaker with cold water at the fountain and drink it (1 scoop chocolate whey + 5 g creatine).",
     why: "Fast protein and the day's single creatine scoop." },
-  { name: "Post-Workout Solid Meal", when: "9:30 PM, at home, zero fat",
-    what: "Eat a large plate of heavily salted white rice or potatoes with 1 cup (250 ml) of 100% pure liquid egg whites cooked in a pan. Zero whole eggs, zero yolks, zero oil or butter. Drink 500 ml water. 0 g creatine.",
-    why: "No fat means the carbs and protein digest fast before bed." },
-  { name: "Sleep", when: "10:30 PM",
-    what: "Skip the extra late-night fish or chicken meal and go straight to sleep.",
-    why: "Your body recovers for tomorrow's Legs session." }
+  { name: "Post-Workout Solid Meal", when: "1 hour after the shaker, zero fat",
+    what: "Eat heavily salted rice or potatoes with 1 cup (250 ml) of pure liquid egg whites. Zero yolks, zero oil or butter. 0 g creatine.",
+    why: "No fat means the carbs and protein digest fast." },
+  { name: "Final Night Meal", when: "Evening",
+    what: "Eat white fish or chicken breast. 0 g creatine. Skip this one if you trained late and just had the solid meal.",
+    why: "Lean protein before sleep." },
+  { name: "Sleep", when: "Around 10:00 PM",
+    what: "In bed, eyes closed.",
+    why: "Your muscles repair and grow while you sleep." }
 ];
-
-/* Daily creatine and whey summary shown at the top of each day */
-const FUEL_TOTAL = "5-day load (Sat to Wed): 100 g creatine (20 scoops) + 4 scoops whey. From Thursday (maintenance): 1 scoop (5 g) creatine per day + 1 scoop whey on workout days only.";
-DAYS[0].fuel = { creatine: "20 g", whey: "1 scoop (post-workout shaker)", doses: ["Morning", "Pre-workout meal", "Post-workout shaker", "Night meal"] };
-DAYS[1].fuel = { creatine: "20 g", whey: "1 scoop (post-workout shaker)", doses: ["Morning", "Pre-workout (potatoes)", "Post-workout shaker", "Night meal (fish)"] };
-DAYS[2].fuel = { creatine: "20 g", whey: "1 scoop (post-workout shaker)", doses: ["8:30 AM, morning", "9:30 AM, pre-workout potatoes", "11:45 AM, post-workout shaker", "8:00 PM, night fish"] };
-DAYS[3].fuel = { creatine: "20 g", whey: "0 scoops (solid food only)", doses: ["Morning", "Work lunch", "6:55 PM, potatoes, rice, fish", "8:40 PM, night fish"] };
-DAYS[5].fuel = { creatine: "5 g (1 scoop, maintenance)", split: "", whey: "1 scoop (post-workout shaker)", doses: ["Only creatine of the day: post-workout shaker, 6:00 PM (if taken earlier, whey only in the shaker)", "Breakfast, lunch, pre-workout and night meal: 0 g creatine"] };
-DAYS[6].fuel = { creatine: "5 g (1 scoop, maintenance)", split: "", whey: "1 scoop (post-workout shaker)", doses: ["Only creatine of the day: post-workout shaker, 6:00 PM", "Breakfast, lunch, pre-workout, solid meal and night meal: 0 g creatine"] };
-DAYS[7].fuel = { creatine: "5 g (1 scoop, maintenance)", split: "", whey: "1 scoop (post-workout shaker)", doses: ["Only creatine of the day: post-workout shaker, 2:00 PM", "Breakfast, pre-workout, solid meal, evening and night meal: 0 g creatine"] };
-DAYS[8].fuel = { creatine: "5 g (1 scoop, maintenance)", split: "", whey: "1 scoop (post-workout shaker)", doses: ["Only creatine of the day: post-workout shaker, 8:30 PM", "Breakfast, lunch, pre-workout and solid meal: 0 g creatine"] };
-DAYS[4].fuel = { creatine: "20 g", whey: "1 scoop (post-workout shaker)", doses: ["6:45 AM, breakfast", "12:30 PM, pre-workout meal", "3:00 PM, post-workout shaker", "8:30 PM, night fish or chicken"] };
 
 /* ---------- storage ---------- */
 const KEY = "gym-plan-v1";
 let store = {};
 try { store = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
 function save() { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} }
+/* One time: Days 9 and 10 were repeats of Days 5 and 6, so fill blank weights from them. */
+try {
+  if (!localStorage.getItem(KEY + "-merged")) {
+    [["d9", "d5"], ["d10", "d6"]].forEach(([from, to]) => {
+      if (!store[from]) return;
+      const t = store[to] = store[to] || {};
+      ["weights", "drops"].forEach(k => {
+        t[k] = t[k] || {};
+        Object.entries(store[from][k] || {}).forEach(([i, v]) => { if (!t[k][i]) t[k][i] = v; });
+      });
+    });
+    /* the meal steps changed, so their old ticks no longer match */
+    ["d5", "d6", "d7"].forEach(id => { if (store[id]) { store[id].before = {}; store[id].after = {}; } });
+    save();
+    localStorage.setItem(KEY + "-merged", "1");
+  }
+} catch (e) {}
 function dayState(d) {
   const s = store[d.id] = store[d.id] || {};
   s.sets = s.sets || {}; s.weights = s.weights || {}; s.after = s.after || {}; s.before = s.before || {}; s.drops = s.drops || {};
@@ -784,32 +415,21 @@ function render() {
 
   const tabs = $("tabs"); tabs.replaceChildren();
   DAYS.forEach(d => tabs.append(el("button", {
-    class: "tab" + (d.restDay ? " rest" : ""), role: "tab", type: "button", text: (d.restDay ? "\u263E " : "") + d.tab,
+    class: "tab", role: "tab", type: "button", text: d.tab,
     "aria-selected": String(d === current),
     onclick: () => { current = d; try { localStorage.setItem(KEY + "-tab", d.id); } catch (e) {} stopTimer(); render(); }
   })));
-  tabs.append(el("span", { class: "tab ghost", text: "More days soon" }));
 
-  $("day-title").textContent = current.tab + ": " + current.title;
+  $("day-title").textContent = current.title;
   $("day-sub").textContent = current.sub;
-
-  const f = current.fuel, fuel = $("fuel"); fuel.replaceChildren();
-  fuel.hidden = !f;
-  if (f) {
-    fuel.append(el("div", { class: "fuel-top" }, [
-      el("span", {}, [el("b", { text: "Creatine " }), document.createTextNode(f.creatine + (f.split === undefined ? " (4 x 5 g)" : f.split))]),
-      el("span", {}, [el("b", { text: "Chocolate whey " }), document.createTextNode(f.whey)])
-    ]));
-    const ol = el("ol"); f.doses.forEach(d => ol.append(el("li", { text: d }))); fuel.append(ol);
-    fuel.append(el("div", { class: "total", text: FUEL_TOTAL }));
-  }
 
   const grid = $("exercises"); grid.replaceChildren();
   current.exercises.forEach((ex, i) => {
     const card = el("section", { class: "card", id: "ex" + i });
     const tally = el("span", { class: "tally" });
-    card.append(el("div", { class: "card-head" }, [el("h2", { text: (i + 1) + ". " + ex.name }), tally]));
+    card.append(el("div", { class: "card-head" }, [el("h2", { text: ex.optional ? "Extra legs: " + ex.name : (i + 1) + ". " + ex.name }), tally]));
     card.append(el("div", { class: "meta" }, [
+      ...(ex.optional ? [el("span", { class: "chip opt", text: "Optional" })] : []),
       el("span", { class: "chip", text: ex.sets + " sets" }),
       el("span", { class: "chip", text: ex.reps }),
       el("span", { class: "chip", text: ex.rest + "s rest" })
@@ -847,7 +467,7 @@ function render() {
           st.sets[i][k] = now; save();
           if (now) startTimer(ex.rest);
           update();
-          if (now && allSetsDone(st)) { stopTimer(); celebrate(); }
+          if (now && !ex.optional && allSetsDone(st)) { stopTimer(); celebrate(); }
           sets.children[k].setAttribute("aria-pressed", String(now));
         }
       }));
@@ -872,23 +492,19 @@ function render() {
     if (ex.dropHint) card.append(el("div", { class: "hint", text: ex.dropHint }));
 
     const det = el("details", {}, [el("summary", { text: "How to do it" })]);
-    (ex.how ? [["What to do", ex.how]] : [["Basic", ex.basic], ["Intermediate", ex.intermediate], ["Advanced", ex.advanced]]).forEach(([l, t]) =>
-      det.append(el("p", { class: "lvl" }, [el("b", { text: l }), document.createTextNode(t)])));
-    if (ex.basic || ex.how) card.append(det);
+    det.append(el("p", { class: "lvl" }, [document.createTextNode(ex.how)]));
+    card.append(det);
 
     card._tally = tally;
     grid.append(card);
   });
-  if (current.notes) {
-    const n = current.notes;
-    const card = el("section", { class: "card" }, [el("h2", { text: n.title })]);
-    (n.items || [["Basic", n.basic], ["Intermediate", n.intermediate], ["Advanced", n.advanced]]).forEach(([l, t]) =>
-      card.append(el("p", { class: "lvl" }, [el("b", { text: l }), document.createTextNode(t)])));
-    grid.append(card);
-  }
+  const rules = el("section", { class: "card" }, [el("h2", { text: "Rules for every workout" })]);
+  RULES.forEach(([l, t]) =>
+    rules.append(el("p", { class: "lvl" }, [el("b", { text: l }), document.createTextNode(t)])));
+  grid.append(rules);
 
-  renderPhases($("before"), current.beforeTitle || "Before the gym", current.before, st.before);
-  renderPhases($("after"), "After the gym", current.after, st.after);
+  renderPhases($("before"), "Before the gym", BEFORE, st.before);
+  renderPhases($("after"), "After the gym", AFTER, st.after);
   update();
 }
 
@@ -912,15 +528,15 @@ function renderPhases(box, heading, list, checked) {
 }
 
 function allSetsDone(st) {
-  return current.exercises.length > 0 && current.exercises.every((ex, i) => st.sets[i].every(Boolean));
+  return current.exercises.every((ex, i) => ex.optional || st.sets[i].every(Boolean));
 }
 
 /* ---------- completion celebration ---------- */
 let confettiRaf = 0;
 function celebrate() {
   const st = dayState(current);
-  let sets = 0; current.exercises.forEach(ex => sets += ex.sets);
-  $("done-sub").textContent = current.tab + ": " + current.title + ". All " + sets + " sets done.";
+  let sets = 0; current.exercises.forEach(ex => { if (!ex.optional) sets += ex.sets; });
+  $("done-sub").textContent = current.title + ". All " + sets + " sets done.";
   $("done").hidden = false;
   $("done-close").focus();
   try { navigator.vibrate && navigator.vibrate([200, 80, 200, 80, 400]); } catch (e) {}
@@ -961,16 +577,15 @@ function update() {
   let done = 0, total = 0;
   current.exercises.forEach((ex, i) => {
     const d = st.sets[i].filter(Boolean).length;
-    done += d; total += ex.sets;
+    if (!ex.optional) { done += d; total += ex.sets; }
     const card = $("ex" + i);
     if (card) {
       card._tally.textContent = d + "/" + ex.sets;
       card.classList.toggle("complete", d === ex.sets);
     }
   });
-  document.querySelector(".progress").style.display = total ? "" : "none";
-  $("bar").style.width = (total ? done / total * 100 : 0) + "%";
-  $("count").textContent = done + " of " + total + " sets" + (done === total && total ? " ✓" : "");
+  $("bar").style.width = done / total * 100 + "%";
+  $("count").textContent = done + " of " + total + " sets" + (done === total ? " ✓" : "");
 }
 
 /* reset with inline two-step confirm */
@@ -984,7 +599,7 @@ $("reset").addEventListener("click", e => {
   clearTimeout(resetTimer); disarm();
   delete store[current.id]; save(); stopTimer(); render();
 });
-function disarm() { const b = $("reset"); b.classList.remove("armed"); b.textContent = "Reset day"; }
+function disarm() { const b = $("reset"); b.classList.remove("armed"); b.textContent = "Reset workout"; }
 
 /* clear every day, with the choice to keep the logged weights */
 function clearAll(keepWeights) {
