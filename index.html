@@ -36,7 +36,7 @@
   body {
     margin: 0; background: var(--bg); color: var(--fg);
     font: 1rem/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    padding: env(safe-area-inset-top, 0) 16px calc(120px + env(safe-area-inset-bottom, 0));
+    padding: env(safe-area-inset-top, 0) 16px calc(170px + env(safe-area-inset-bottom, 0));
   }
   .wrap { max-width: 1100px; margin: 0 auto; }
   button { font: inherit; color: inherit; cursor: pointer; }
@@ -56,15 +56,26 @@
   .title { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; margin: 18px 0 10px; flex-wrap: wrap; }
   h1 { margin: 0; font-size: 1.6rem; line-height: 1.15; text-wrap: balance; }
   .sub { color: var(--muted); font-size: .9rem; margin-top: 2px; }
-  .reset { background: none; border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; color: var(--muted); font-size: .85rem; }
-  .resets { display: flex; flex-wrap: wrap; gap: 8px; }
-  .reset.armed { border-color: var(--alert); color: var(--alert-fg); }
+  .choice.armed { border-color: var(--alert); color: var(--alert-fg); }
   .progress { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
   .bar { flex: 1; height: 8px; background: var(--raised); border-radius: 99px; overflow: hidden; }
   .bar > i { display: block; height: 100%; width: 0; background: var(--done); transition: width .25s; }
   .count { font-variant-numeric: tabular-nums; font-size: .9rem; color: var(--muted); min-width: 7.5em; text-align: right; }
 
   /* exercises */
+  .list { display: grid; gap: 10px; max-width: 640px; }
+  .list .card { padding: 0; scroll-margin-top: calc(12px + env(safe-area-inset-top, 0px)); }
+  .ex-head { display: flex; align-items: center; gap: 10px; width: 100%; padding: 15px 14px; background: none; border: 0; text-align: left; color: inherit; }
+  .ex-head .name { flex: 1; min-width: 0; }
+  .ex-head .chev { flex: none; color: var(--muted); transition: transform .2s; }
+  .card.open .chev { transform: rotate(180deg); }
+  .card.open:not(.complete) { border-color: var(--accent); }
+  .ex-body { padding: 0 14px 14px; }
+  .part { color: var(--muted); font-size: .85rem; margin-top: -8px; }
+  .extras { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .extra { background: var(--raised); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; min-height: 44px; font-size: .9rem; font-weight: 600; color: var(--accent); }
+  .extra[aria-expanded="true"] { border-color: var(--accent); }
+  .media { margin-top: 10px; }
   .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); align-items: start; }
   .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; min-width: 0; }
   .card.complete {
@@ -74,17 +85,13 @@
   }
   .card.complete h2 { color: var(--done-tint); text-shadow: 0 0 10px rgba(var(--neon), .8); }
   .card.complete .tally { color: var(--done-tint); }
-  .card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
   h2 { margin: 0; font-size: 1.1rem; color: var(--accent); text-wrap: balance; }
   .tally { font-variant-numeric: tabular-nums; color: var(--muted); font-size: .85rem; flex: none; }
   .meta { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
   .chip { background: var(--raised); border-radius: 6px; padding: 2px 9px; font-size: .8rem; color: var(--fg); }
-  .chip.opt { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
   .cue { color: var(--muted); font-size: .92rem; margin: 6px 0 10px; }
   .video { position: relative; aspect-ratio: 16 / 9; background: #000; border-radius: 10px; overflow: hidden; margin-bottom: 8px; }
-  .video iframe, .video button { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
-  .video button { padding: 0; background: #000 center / cover no-repeat; display: grid; place-items: center; border: 0; }
-  .video button span { color: #fff; background: rgba(0,0,0,.65); border-radius: 99px; padding: 8px 18px; font-size: .9rem; }
+  .video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
   .sets { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
   .set {
     width: 56px; height: 56px; border-radius: 12px; border: 1px solid var(--line);
@@ -106,11 +113,12 @@
   .clear-card h2 { margin-top: 0; font-size: 1.35rem; }
   .clear-card .done-btn { display: block; width: 100%; margin-top: 10px; padding: 12px 16px; }
   .clear-card .danger { background: none; border-color: var(--alert); color: var(--alert-fg); box-shadow: none; }
+  .done-btn.quiet { background: none; border-color: var(--line); color: var(--soft); box-shadow: none; margin-top: 10px; }
   .clear-card .cancel { background: none; border-color: var(--line); color: var(--muted); box-shadow: none; }
   @keyframes pop { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
   :root[data-glow="off"] :is(.card.complete, .set, .done-card, .done-badge, .done-btn, .update) { box-shadow: none !important; }
   :root[data-glow="off"] h2 { text-shadow: none !important; }
-  :root[data-videos="off"] :is(.video, .ytlink), :root[data-meals="off"] :is(#before, #after, .fuel) { display: none; }
+  :root[data-videos="off"] .extra.vid, :root[data-meals="off"] #nav-food { display: none; }
 
   /* settings and version */
   .top { display: flex; align-items: center; gap: 8px; }
@@ -164,11 +172,18 @@
   }
   .check[aria-pressed="true"] { background: var(--done); border-color: var(--done); color: var(--done-ink); }
 
-  /* rest timer */
+  /* bottom bar */
+  #nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; background: var(--bar); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom, 0); }
+  .nav-in { display: flex; max-width: 640px; margin: 0 auto; }
+  .nav-in button { flex: 1; height: 58px; background: none; border: 0; color: var(--muted); font-size: .8rem; font-weight: 600; display: grid; justify-items: center; align-content: center; gap: 3px; }
+  .nav-in button[aria-current="page"] { color: var(--accent); }
+  [data-page][hidden] { display: none !important; }
+
+  /* rest timer, right above the bottom bar */
   #timer {
-    position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; background: var(--bar);
+    position: fixed; left: 0; right: 0; bottom: calc(58px + env(safe-area-inset-bottom, 0px)); z-index: 9; background: var(--bar);
     border-top: 2px solid var(--accent);
-    padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0));
+    padding: 10px 16px;
   }
   #timer.go { background: var(--alert); border-color: var(--alert-fg); }
   .timer-in { max-width: 1100px; margin: 0 auto; display: flex; align-items: center; gap: 12px; }
@@ -199,11 +214,15 @@
         <h1 id="day-title"></h1>
         <div class="sub" id="day-sub"></div>
       </div>
-      <div class="resets">
-        <button class="reset" id="reset" type="button">Reset workout</button>
-        <button class="reset" id="clear-all" type="button">Clear all workouts</button>
-      </div>
     </div>
+    <div class="progress" data-page="workout">
+      <div class="bar"><i id="bar"></i></div>
+      <div class="count" id="count"></div>
+    </div>
+  </header>
+  <main>
+    <div class="list" id="exercises" data-page="workout"></div>
+    <div data-page="food" hidden>
     <div class="fuel">
       <div class="fuel-top">
         <span><b>Creatine</b> 5 g (1 scoop, in the shaker)</span>
@@ -211,15 +230,10 @@
       </div>
       <div class="total">Days without a workout: still 1 scoop (5 g) of creatine, no whey.</div>
     </div>
-    <div class="progress">
-      <div class="bar"><i id="bar"></i></div>
-      <div class="count" id="count"></div>
+      <div id="before"></div>
+      <div id="after"></div>
     </div>
-  </header>
-  <main>
-    <div id="before"></div>
-    <div class="grid" id="exercises"></div>
-    <div id="after"></div>
+    <div class="list" data-page="rules" hidden><section class="card" id="rules" style="padding: 14px"></section></div>
   </main>
 </div>
 
@@ -232,6 +246,9 @@
   <div class="done-card settings-card">
     <h2 id="settings-title">Settings</h2>
     <div id="options"></div>
+    <h3>Your data</h3>
+    <div class="opt-row"><span id="reset-label"></span><button class="choice" id="reset" type="button">Clear sets</button></div>
+    <div class="opt-row"><span>All workouts</span><button class="choice" id="clear-all" type="button">Clear...</button></div>
     <div class="version">
       <div class="row">
         <span><b id="version"></b><br><span class="sub" id="version-date"></span></span>
@@ -260,8 +277,18 @@
     <h2 id="done-title">Workout complete</h2>
     <p id="done-sub"></p>
     <button class="done-btn" id="done-close" type="button">Nice work</button>
+    <button class="done-btn quiet" id="done-fresh" type="button">Start fresh next time</button>
+    <p class="sub" style="margin: 8px 0 0">Clears the sets, keeps your weights</p>
   </div>
 </div>
+
+<nav id="nav" aria-label="Pages">
+  <div class="nav-in">
+    <button type="button" data-go="workout"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12"/></svg> Workout</button>
+    <button type="button" data-go="food" id="nav-food"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3v6a2 2 0 0 0 4 0V3M8 11v10M17 3c-2 1.500-3 4-3 7h3zM17 3v18"/></svg> Food</button>
+    <button type="button" data-go="rules"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg> Rules</button>
+  </div>
+</nav>
 
 <div id="timer" role="timer" aria-live="off" hidden>
   <div class="timer-in">
@@ -279,6 +306,11 @@
 <script>
 /* Newest first. Every change to the app adds an entry here: it sets the version and fills the update pop-up. */
 const CHANGELOG = [
+  { version: "2.0", date: "Dec 23, 2026", changes: [
+    "New bar at the bottom: Workout, Food and Rules",
+    "Only the exercise you are doing is open, and the next one opens after your rest",
+    "Sets and weights come first, video and instructions are small buttons",
+    "Clearing sets moved to Settings, and it now keeps your weights" ] },
   { version: "1.6", date: "Dec 23, 2026", changes: [
     "Exercise videos start muted and repeat, so they should not pause your music",
     "The rest beep plays over your music" ] },
@@ -523,6 +555,7 @@ const SETTINGS = [
     ["videos", "Exercise videos", ON_OFF, "on"],
     ["meals", "Meals and creatine", ON_OFF, "on"]]]
 ];
+let page = "workout";
 let settings = {};
 try { settings = JSON.parse(localStorage.getItem(KEY + "-settings")) || {}; } catch (e) {}
 SETTINGS.forEach(([, rows]) => rows.forEach(([key, , choices, def]) => {
@@ -534,6 +567,7 @@ function applySettings() {
   const theme = settings.theme === "auto" ? (systemLight.matches ? "light" : "dark") : settings.theme;
   const light = theme === "light", accent = COLORS[settings.accent], done = COLORS[settings.done];
   root.dataset.theme = theme;
+  if (settings.meals === "off" && page === "food") showPage("workout");
   ["glow", "size", "videos", "meals"].forEach(k => { root.dataset[k] = settings[k]; });
   const vars = {
     "--accent": light ? accent.light : accent.dark, "--accent-ink": light ? "#fff" : "#06121f",
@@ -619,6 +653,8 @@ const quietCheck = () => { if (!document.hidden) checkForUpdate(false).catch(() 
 document.addEventListener("visibilitychange", quietCheck);
 
 /* ---------- render ---------- */
+let openEx = -1, nextEx = -1;
+
 function render() {
   const st = dayState(current);
 
@@ -626,96 +662,131 @@ function render() {
   DAYS.forEach(d => tabs.append(el("button", {
     class: "tab", role: "tab", type: "button", text: d.tab,
     "aria-selected": String(d === current),
-    onclick: () => { current = d; try { localStorage.setItem(KEY + "-tab", d.id); } catch (e) {} stopTimer(); render(); }
-  })));
-
-  $("day-title").textContent = current.title;
-  $("day-sub").textContent = current.sub;
-
-  const grid = $("exercises"); grid.replaceChildren();
-  current.exercises.forEach((ex, i) => {
-    const card = el("section", { class: "card", id: "ex" + i });
-    const tally = el("span", { class: "tally" });
-    card.append(el("div", { class: "card-head" }, [el("h2", { text: ex.optional ? "Extra legs: " + ex.name : (i + 1) + ". " + ex.name }), tally]));
-    card.append(el("div", { class: "meta" }, [
-      ...(ex.optional ? [el("span", { class: "chip opt", text: "Optional" })] : []),
-      el("span", { class: "chip", text: ex.sets + " sets" }),
-      el("span", { class: "chip", text: ex.reps }),
-      el("span", { class: "chip", text: ex.rest + "s rest" })
-    ]));
-    if (ex.target) card.append(el("div", { class: "target" }, [
-      el("b", { text: "Target " }), document.createTextNode(ex.target.main + (ex.target.drop ? ", first drop " + ex.target.drop : ""))
-    ]));
-    card.append(el("div", { class: "cue", text: "Cue: " + ex.cue }));
-
-    (ex.videos || (ex.video ? [{ id: ex.video }] : [])).forEach(v => {
-      const vid = el("div", { class: "video" });
-      const label = v.label ? v.label + " " : "";
-      const play = el("button", {
-        type: "button", "aria-label": "Play " + label + "demo video for " + ex.name,
-        style: "background-image:url(https://i.ytimg.com/vi/" + v.id + "/hqdefault.jpg)",
-        onclick: () => {
-          vid.replaceChildren(el("iframe", {
-            src: "https://www.youtube.com/embed/" + v.id + "?autoplay=1&mute=1&playsinline=1&loop=1&playlist=" + v.id + "&rel=0", /* muted, so it does not pause the music */
-            title: ex.name + " " + label + "demo", allow: "autoplay; encrypted-media; picture-in-picture", allowfullscreen: ""
-          }));
-        }
-      }, [el("span", { text: "\u25B6 Play " + label + "demo" })]);
-      vid.append(play);
-      card.append(vid);
-      card.append(el("a", { class: "ytlink", href: "https://www.youtube.com/watch?v=" + v.id, target: "_blank", rel: "noopener", text: "Video not playing? Open on YouTube" }));
-    });
-
-    const sets = el("div", { class: "sets" });
-    st.sets[i].forEach((done, k) => {
-      sets.append(el("button", {
-        class: "set", type: "button", text: String(k + 1),
-        "aria-pressed": String(done), "aria-label": "Set " + (k + 1) + " of " + ex.sets,
-        onclick: () => {
-          const now = !st.sets[i][k];
-          st.sets[i][k] = now; save();
-          if (now) startTimer(ex.rest);
-          update();
-          if (now && !ex.optional && allSetsDone(st)) { stopTimer(); celebrate(); }
-          sets.children[k].setAttribute("aria-pressed", String(now));
-        }
-      }));
-    });
-    card.append(sets);
-
-    const w = el("input", {
-      type: "text", inputmode: "decimal", id: "w" + i, placeholder: "lbs", value: st.weights[i] || "",
-      oninput: e => { st.weights[i] = e.target.value; save(); }
-    });
-    const wrow = el("div", { class: "weights" }, [
-      el("label", { class: "weight", for: "w" + i }, [document.createTextNode("Weight used"), w])
-    ]);
-    if (ex.dropHint) {
-      const dw = el("input", {
-        type: "text", inputmode: "decimal", id: "dw" + i, placeholder: "lbs", value: st.drops[i] || "",
-        oninput: e => { st.drops[i] = e.target.value; save(); }
-      });
-      wrow.append(el("label", { class: "weight", for: "dw" + i }, [document.createTextNode("Drop-set weight (first drop)"), dw]));
+    onclick: () => {
+      current = d; nextEx = -1; try { localStorage.setItem(KEY + "-tab", d.id); } catch (e) {}
+      stopTimer(); render(); showPage(page === "food" ? "food" : "workout");
     }
-    card.append(wrow);
-    if (ex.dropHint) card.append(el("div", { class: "hint", text: ex.dropHint }));
+  })));
+  $("reset-label").textContent = current.title;
 
-    const det = el("details", {}, [el("summary", { text: "How to do it" })]);
-    det.append(el("p", { class: "lvl" }, [document.createTextNode(ex.how)]));
-    card.append(det);
-
-    card._tally = tally;
-    grid.append(card);
+  const list = $("exercises"); list.replaceChildren();
+  current.exercises.forEach((ex, i) => {
+    if (ex.optional && !current.exercises[i - 1].optional) list.append(el("h3", { class: "section", text: "Extra legs (optional)" }));
+    list.append(exerciseCard(ex, i, st));
   });
-  const rules = el("section", { class: "card" }, [el("h2", { text: "Rules for every workout" })]);
-  RULES.forEach(([l, t]) =>
-    rules.append(el("p", { class: "lvl" }, [el("b", { text: l }), document.createTextNode(t)])));
-  grid.append(rules);
 
   renderPhases($("before"), "Before the gym", BEFORE, st.before);
   renderPhases($("after"), "After the gym", AFTER, st.after);
   update();
+  openCard(nextUnfinished(-1));
 }
+
+function exerciseCard(ex, i, st) {
+  /* "Name (what it trains)" */
+  const [, name, part] = ex.name.match(/^(.*?)(?: \((.*)\))?$/);
+  const tally = el("span", { class: "tally" });
+  const head = el("button", { class: "ex-head", type: "button", "aria-expanded": "false", onclick: () => { nextEx = -1; openCard(openEx === i ? -1 : i); } }, [
+    el("span", { class: "name", text: (ex.optional ? "" : (i + 1) + ". ") + name }), tally, el("span", { class: "chev", "aria-hidden": "true", text: "\u25BE" })
+  ]);
+  const body = el("div", { class: "ex-body" });
+  if (part) body.append(el("div", { class: "part", text: part }));
+  body.append(el("div", { class: "meta" }, [ex.sets + " sets", ex.reps, ex.rest + "s rest"].map(t => el("span", { class: "chip", text: t }))));
+  body.append(el("div", { class: "target" }, [
+    el("b", { text: "Target " }), document.createTextNode(ex.target.main + (ex.target.drop ? ", first drop " + ex.target.drop : ""))
+  ]));
+
+  const sets = el("div", { class: "sets" });
+  st.sets[i].forEach((done, k) => {
+    sets.append(el("button", {
+      class: "set", type: "button", text: String(k + 1),
+      "aria-pressed": String(done), "aria-label": "Set " + (k + 1) + " of " + ex.sets,
+      onclick: e => {
+        const now = !st.sets[i][k];
+        st.sets[i][k] = now; save();
+        e.currentTarget.setAttribute("aria-pressed", String(now));
+        /* the next exercise opens when the rest is over, so there is time to type the weights */
+        nextEx = st.sets[i].every(Boolean) ? nextUnfinished(i) : -1;
+        if (now) startTimer(ex.rest);
+        update();
+        if (now && !ex.optional && allSetsDone(st)) { nextEx = -1; stopTimer(); celebrate(); }
+      }
+    }));
+  });
+  body.append(sets);
+
+  const box = (id, label, saved) => el("label", { class: "weight", for: id + i }, [document.createTextNode(label), el("input", {
+    type: "text", inputmode: "decimal", id: id + i, placeholder: "lbs", value: saved[i] || "",
+    oninput: e => { saved[i] = e.target.value; save(); }
+  })]);
+  body.append(el("div", { class: "weights" }, [box("w", "Weight used", st.weights), ...(ex.dropHint ? [box("dw", "Drop-set weight (first drop)", st.drops)] : [])]));
+  const hint = el("div", { class: "hint", text: ex.dropHint || "" });
+  body.append(hint, el("div", { class: "cue", text: "Cue: " + ex.cue }));
+
+  /* video and instructions: small buttons that open one thing at a time */
+  const media = el("div", { class: "media" }), extras = el("div", { class: "extras" });
+  const extra = (label, cls, content) => extras.append(el("button", {
+    class: "extra" + cls, type: "button", text: label, "aria-expanded": "false",
+    onclick: e => {
+      const open = e.currentTarget.getAttribute("aria-expanded") === "true";
+      [...extras.children].forEach(b => b.setAttribute("aria-expanded", "false"));
+      media.replaceChildren(...(open ? [] : content()));
+      e.currentTarget.setAttribute("aria-expanded", String(!open));
+    }
+  }));
+  (ex.videos || [{ id: ex.video }]).forEach(v => extra("\u25B6 " + (v.label ? v.label[0].toUpperCase() + v.label.slice(1) : "Video"), " vid", () => [
+    el("div", { class: "video" }, [el("iframe", {
+      /* muted, so it does not pause the music */
+      src: "https://www.youtube.com/embed/" + v.id + "?autoplay=1&mute=1&playsinline=1&loop=1&playlist=" + v.id + "&rel=0",
+      title: name + " demo", allow: "autoplay; encrypted-media; picture-in-picture", allowfullscreen: ""
+    })]),
+    el("a", { class: "ytlink", href: "https://www.youtube.com/watch?v=" + v.id, target: "_blank", rel: "noopener", text: "Video not playing? Open on YouTube" })
+  ]));
+  extra("How to do it", "", () => [el("p", { class: "lvl", text: ex.how })]);
+  body.append(extras, media);
+
+  const card = el("section", { class: "card", id: "ex" + i }, [el("h2", {}, [head]), body]);
+  Object.assign(card, { _tally: tally, _head: head, _body: body, _hint: hint, _stopMedia: () => {
+    media.replaceChildren(); [...extras.children].forEach(b => b.setAttribute("aria-expanded", "false"));
+  } });
+  return card;
+}
+
+/* the next exercise with sets left: later ones first, then skipped ones, optional legs only after optional legs */
+function nextUnfinished(from) {
+  const st = dayState(current), optional = from >= 0 && !!current.exercises[from].optional;
+  const left = current.exercises.map((ex, i) => i).filter(i => !!current.exercises[i].optional === optional && !st.sets[i].every(Boolean));
+  return left.find(i => i > from) ?? left[0] ?? -1;
+}
+function openCard(i, scroll) {
+  openEx = i;
+  current.exercises.forEach((ex, k) => {
+    const card = $("ex" + k), open = k === i;
+    card.classList.toggle("open", open);
+    card._head.setAttribute("aria-expanded", String(open));
+    card._body.hidden = !open;
+    if (!open) card._stopMedia();
+  });
+  if (scroll && i >= 0) $("ex" + i).scrollIntoView({ block: "start", behavior: "smooth" });
+}
+function goToNext() {
+  if (nextEx < 0 || document.activeElement.tagName === "INPUT") return;
+  const i = nextEx; nextEx = -1;
+  openCard(i, page === "workout");
+}
+/* still typing a weight when the rest ended: move on once the box is left */
+document.addEventListener("focusout", () => setTimeout(() => { if ($("timer").hidden || goUntil) goToNext(); }, 250));
+
+/* ---------- pages ---------- */
+function showPage(name) {
+  if (name !== page) scrollTo(0, 0);
+  page = name;
+  document.querySelectorAll("[data-page]").forEach(n => { n.hidden = n.dataset.page !== name; });
+  document.querySelectorAll("[data-go]").forEach(b => b.dataset.go === name ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
+  $("day-title").textContent = name === "workout" ? current.title : name === "food" ? "Food" : "Rules";
+  $("day-sub").textContent = name === "workout" ? current.sub : name === "food" ? "Ticks are saved for " + current.title + "." : "The same for every workout.";
+}
+document.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => showPage(b.dataset.go)));
+RULES.forEach(([l, t]) => $("rules").append(el("p", { class: "lvl" }, [el("b", { text: l }), document.createTextNode(t)])));
 
 function renderPhases(box, heading, list, checked) {
   box.replaceChildren();
@@ -792,30 +863,34 @@ function update() {
     if (card) {
       card._tally.textContent = d + "/" + ex.sets;
       card.classList.toggle("complete", d === ex.sets);
+      card._hint.hidden = !ex.dropHint || d < ex.sets - 1; /* the drop set belongs to the last set */
     }
   });
   $("bar").style.width = done / total * 100 + "%";
   $("count").textContent = done + " of " + total + " sets" + (done === total ? " ✓" : "");
 }
 
-/* reset with inline two-step confirm */
+/* clear the finished sets and ticks of one workout, keep its weights */
+function clearSets(d) { if (d) { d.sets = {}; d.before = {}; d.after = {}; } }
+function startFresh() { clearSets(store[current.id]); save(); nextEx = -1; stopTimer(); render(); }
 let resetTimer;
 $("reset").addEventListener("click", e => {
   const b = e.currentTarget;
   if (!b.classList.contains("armed")) {
-    b.classList.add("armed"); b.textContent = "Tap again to clear";
+    b.classList.add("armed"); b.textContent = "Tap again";
     resetTimer = setTimeout(disarm, 3000); return;
   }
-  clearTimeout(resetTimer); disarm();
-  delete store[current.id]; save(); stopTimer(); render();
+  clearTimeout(resetTimer); disarm(); startFresh(); b.textContent = "Cleared";
+  resetTimer = setTimeout(disarm, 2000);
 });
-function disarm() { const b = $("reset"); b.classList.remove("armed"); b.textContent = "Reset workout"; }
+function disarm() { const b = $("reset"); b.classList.remove("armed"); b.textContent = "Clear sets"; }
+$("done-fresh").addEventListener("click", () => { closeCelebration(); startFresh(); scrollTo(0, 0); });
 
-/* clear every day, with the choice to keep the logged weights */
+/* clear every workout, with the choice to keep the logged weights */
 function clearAll(keepWeights) {
-  if (keepWeights) Object.values(store).forEach(d => { d.sets = {}; d.before = {}; d.after = {}; });
+  if (keepWeights) Object.values(store).forEach(clearSets);
   else store = {};
-  save(); stopTimer(); $("clear").hidden = true; render();
+  save(); nextEx = -1; stopTimer(); $("clear").hidden = $("settings").hidden = true; render();
 }
 $("clear-all").addEventListener("click", () => { $("clear").hidden = false; $("clear-cancel").focus(); });
 $("clear-sets").addEventListener("click", () => clearAll(true));
@@ -845,7 +920,7 @@ function startTimer(sec) {
   total = sec; endAt = Date.now() + sec * 1000; goUntil = 0;
   try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume && audio.resume(); } catch (e) {}
   $("timer").hidden = false; $("timer").classList.remove("go");
-  $("timer-label").textContent = "Rest";
+  $("timer-label").textContent = nextEx < 0 ? "Rest" : "Rest, next: " + current.exercises[nextEx].name.replace(/ \(.*/, "");
   clearInterval(tick); tick = setInterval(paint, 250); paint();
 }
 function paint() {
@@ -861,10 +936,10 @@ function paint() {
     $("timer").classList.add("go");
     $("timer-label").textContent = "Next set";
     $("clock").textContent = "GO!";
-    goUntil = now + 4000; beep();
+    goUntil = now + 4000; beep(); goToNext();
   }
 }
-function stopTimer() { clearInterval(tick); tick = null; goUntil = 0; $("timer").hidden = true; }
+function stopTimer() { clearInterval(tick); tick = null; goUntil = 0; $("timer").hidden = true; goToNext(); }
 $("skip").addEventListener("click", stopTimer);
 $("plus").addEventListener("click", () => { if (!goUntil) { endAt += 15000; total += 15; paint(); } });
 $("minus").addEventListener("click", () => { if (!goUntil) { endAt -= 15000; total = Math.max(15, total - 15); paint(); } });
@@ -874,6 +949,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden && ti
 document.addEventListener("gesturestart", e => e.preventDefault());
 
 render();
+showPage("workout");
 quietCheck();
 </script>
 </body>
