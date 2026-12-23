@@ -306,6 +306,8 @@
 <script>
 /* Newest first. Every change to the app adds an entry here: it sets the version and fills the update pop-up. */
 const CHANGELOG = [
+  { version: "2.2", date: "Dec 23, 2026", changes: [
+    "Extra legs on Chest and Back: Leg Extension Machine replaces the leg press" ] },
   { version: "2.1", date: "Dec 23, 2026", changes: [
     "Extra legs on Chest and Back: Calf Extension Machine replaces the leg curl" ] },
   { version: "2.0", date: "Dec 23, 2026", changes: [
@@ -341,9 +343,9 @@ const DROP_HINT_DB = "Drop set (last set only): start with the same heavy weight
 
 /* Optional leg sets for the weeks without a Legs workout. They do not count toward finishing the day. */
 const EXTRA_LEGS = [
-  { name: "Seated Leg Press Machine", optional: true, target: { main: "180 - 220 lbs", drop: "" }, video: "S4c9EYGYDA8", sets: 2, reps: "10-12 reps", rest: 90,
-    cue: "Slow 3-second lowering to 90 degrees.",
-    how: "Place your feet hip-width apart in the middle of the platform and lower the sled slowly over 3 full seconds until your knees are at a 90-degree angle. Push through your heels to press the weight back up, stopping just before your knees lock out." },
+  { name: "Leg Extension Machine", optional: true, target: { main: "85 - 105 lbs", drop: "" }, video: "uM86QE59Tgc", sets: 2, reps: "12-15 reps", rest: 60,
+    cue: "Squeeze 1 second, lower over 3 seconds.",
+    how: "Line your knees up with the machine's pivot point, hold the side handles tightly, and kick your legs all the way up until they are straight while squeezing your quads for 1 full second. Lower the pad slowly over 3 full seconds so the weight stack never slams down." },
   { name: "Calf Extension Machine", optional: true, target: { main: "start light, then go up if 20 reps feel easy", drop: "" }, video: "z0FtV_s_GVA", sets: 2, reps: "15-20 reps", rest: 60,
     cue: "Only your ankles move. Squeeze 1 second, lower over 3 seconds.",
     how: "Sit back against the pad and put the balls of your feet on the foot plate, with your heels hanging off. Keep your legs almost straight with a tiny bend in your knees. Push through your toes until your heels are as high as they go, squeeze for 1 full second, then lower slowly over 3 full seconds until you feel a stretch in your calves." }
@@ -507,18 +509,19 @@ try {
     localStorage.setItem(KEY + "-merged2", "1");
   }
 } catch (e) {}
-/* One time: the calf extension took the leg curl's place (position 7), so set the old leg curl numbers aside. */
-try {
-  if (!localStorage.getItem(KEY + "-calf")) {
+/* One time each: an optional leg exercise was swapped, so set the old exercise's numbers aside. */
+[["-calf", 7, "oldLegCurl"], ["-legext", 6, "oldLegPress"]].forEach(([flag, pos, oldName]) => {
+  try {
+    if (localStorage.getItem(KEY + flag)) return;
     ["d5", "d6"].forEach(id => {
       const d = store[id]; if (!d) return;
-      if (d.weights && d.weights[7]) { d.weights.oldLegCurl = d.weights[7]; delete d.weights[7]; }
-      if (d.sets) delete d.sets[7];
+      if (d.weights && d.weights[pos]) { d.weights[oldName] = d.weights[pos]; delete d.weights[pos]; }
+      if (d.sets) delete d.sets[pos];
     });
     save();
-    localStorage.setItem(KEY + "-calf", "1");
-  }
-} catch (e) {}
+    localStorage.setItem(KEY + flag, "1");
+  } catch (e) {}
+});
 function dayState(d) {
   const s = store[d.id] = store[d.id] || {};
   s.sets = s.sets || {}; s.weights = s.weights || {}; s.after = s.after || {}; s.before = s.before || {}; s.drops = s.drops || {};
