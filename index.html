@@ -15,15 +15,27 @@
   :root {
     --bg: #101214; --surface: #181b1f; --raised: #20242a; --line: #2b3038;
     --fg: #eef1f4; --muted: #98a2ad; --accent: #4da6ff; --accent-ink: #06121f;
-    --done: #a24cf0; --done-ink: #ffffff; --alert: #c0392b;
+    --soft: #d3d9df; --bar: #000; --alert: #c0392b; --alert-fg: #ff8b7d;
+    /* accent, done and neon are replaced by the colors picked in Settings */
+    --done: #a24cf0; --done-ink: #ffffff; --done-tint: #e2c2ff; --neon: 178, 92, 255;
     color-scheme: dark;
+  }
+  :root[data-theme="black"] { --bg: #000; --surface: #0c0d0f; --raised: #191c20; --line: #2a2e35; }
+  :root[data-theme="light"] {
+    --bg: #eef1f5; --surface: #fff; --raised: #e6eaf0; --line: #cbd2dc; --fg: #14181d; --muted: #56606c;
+    --soft: #333b45; --bar: #fff; --alert-fg: #b3261e; color-scheme: light;
+  }
+  :root[data-size="large"] { font-size: 112.5%; }
+  /* the iPhone status bar text is always white, so keep it on a dark strip */
+  :root[data-theme="light"] body::before {
+    content: ""; position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top, 0); background: #101214; z-index: 60;
   }
   /* scrolling only: no double-tap or pinch zoom */
   * { box-sizing: border-box; touch-action: pan-x pan-y; }
   html { -webkit-text-size-adjust: 100%; }
   body {
     margin: 0; background: var(--bg); color: var(--fg);
-    font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font: 1rem/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     padding: env(safe-area-inset-top, 0) 16px calc(120px + env(safe-area-inset-bottom, 0));
   }
   .wrap { max-width: 1100px; margin: 0 auto; }
@@ -46,7 +58,7 @@
   .sub { color: var(--muted); font-size: .9rem; margin-top: 2px; }
   .reset { background: none; border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; color: var(--muted); font-size: .85rem; }
   .resets { display: flex; flex-wrap: wrap; gap: 8px; }
-  .reset.armed { border-color: var(--alert); color: #ff8b7d; }
+  .reset.armed { border-color: var(--alert); color: var(--alert-fg); }
   .progress { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
   .bar { flex: 1; height: 8px; background: var(--raised); border-radius: 99px; overflow: hidden; }
   .bar > i { display: block; height: 100%; width: 0; background: var(--done); transition: width .25s; }
@@ -56,12 +68,12 @@
   .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); align-items: start; }
   .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; min-width: 0; }
   .card.complete {
-    background: linear-gradient(160deg, #26123f, #170d29);
-    border-color: #b25cff;
-    box-shadow: 0 0 0 1px #b25cff, 0 0 14px rgba(178,92,255,.6), 0 0 34px rgba(178,92,255,.3), inset 0 0 22px rgba(178,92,255,.2);
+    background: linear-gradient(160deg, rgba(var(--neon), .2), rgba(var(--neon), .08)), var(--surface);
+    border-color: rgb(var(--neon));
+    box-shadow: 0 0 0 1px rgb(var(--neon)), 0 0 14px rgba(var(--neon), .6), 0 0 34px rgba(var(--neon), .3), inset 0 0 22px rgba(var(--neon), .2);
   }
-  .card.complete h2 { color: #e2c2ff; text-shadow: 0 0 10px rgba(178,92,255,.8); }
-  .card.complete .tally { color: #e2c2ff; }
+  .card.complete h2 { color: var(--done-tint); text-shadow: 0 0 10px rgba(var(--neon), .8); }
+  .card.complete .tally { color: var(--done-tint); }
   .card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
   h2 { margin: 0; font-size: 1.1rem; color: var(--accent); text-wrap: balance; }
   .tally { font-variant-numeric: tabular-nums; color: var(--muted); font-size: .85rem; flex: none; }
@@ -72,13 +84,13 @@
   .video { position: relative; aspect-ratio: 16 / 9; background: #000; border-radius: 10px; overflow: hidden; margin-bottom: 8px; }
   .video iframe, .video button { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
   .video button { padding: 0; background: #000 center / cover no-repeat; display: grid; place-items: center; border: 0; }
-  .video button span { background: rgba(0,0,0,.65); border-radius: 99px; padding: 8px 18px; font-size: .9rem; }
+  .video button span { color: #fff; background: rgba(0,0,0,.65); border-radius: 99px; padding: 8px 18px; font-size: .9rem; }
   .sets { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
   .set {
     width: 56px; height: 56px; border-radius: 12px; border: 1px solid var(--line);
     background: var(--raised); font-size: 1.1rem; font-weight: 700; font-variant-numeric: tabular-nums;
   }
-  .set[aria-pressed="true"] { background: var(--done); border-color: #c58bff; color: var(--done-ink); box-shadow: 0 0 10px rgba(178,92,255,.6); }
+  .set[aria-pressed="true"] { background: var(--done); border-color: rgb(var(--neon)); color: var(--done-ink); box-shadow: 0 0 10px rgba(var(--neon), .6); }
   .fuel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; font-size: .88rem; }
   .fuel-top { display: flex; flex-wrap: wrap; gap: 6px 18px; }
   .fuel b { color: var(--accent); font-weight: 600; }
@@ -86,16 +98,43 @@
   .done-overlay { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 20px; background: rgba(8, 6, 16, .82); }
   .done-overlay[hidden] { display: none; }
   #confetti { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-  .done-card { position: relative; text-align: center; max-width: 360px; width: 100%; padding: 28px 22px; border-radius: 18px; background: linear-gradient(160deg, #2a1445, #170d29); border: 1px solid #b25cff; box-shadow: 0 0 0 1px #b25cff, 0 0 24px rgba(178,92,255,.65), 0 0 60px rgba(178,92,255,.3); animation: pop .5s cubic-bezier(.2,1.4,.4,1); }
-  .done-card h2 { margin: 12px 0 6px; font-size: 1.6rem; color: #f0dcff; text-shadow: 0 0 14px rgba(178,92,255,.9); }
-  .done-card p { margin: 0 0 18px; color: #d9c2f0; }
-  .done-badge { width: 64px; height: 64px; margin: 0 auto; border-radius: 50%; display: grid; place-items: center; font-size: 2rem; font-weight: 800; color: #fff; background: var(--done); box-shadow: 0 0 22px rgba(178,92,255,.9); }
-  .done-btn { background: var(--done); color: #fff; border: 1px solid #c58bff; border-radius: 12px; padding: 12px 28px; font-weight: 700; font-size: 1rem; box-shadow: 0 0 14px rgba(178,92,255,.6); }
+  .done-card { position: relative; text-align: center; max-width: 360px; width: 100%; padding: 28px 22px; border-radius: 18px; background: linear-gradient(160deg, rgba(var(--neon), .2), rgba(var(--neon), .08)), var(--surface); border: 1px solid rgb(var(--neon)); box-shadow: 0 0 0 1px rgb(var(--neon)), 0 0 24px rgba(var(--neon), .65), 0 0 60px rgba(var(--neon), .3); animation: pop .5s cubic-bezier(.2,1.4,.4,1); }
+  .done-card h2 { margin: 12px 0 6px; font-size: 1.6rem; color: var(--done-tint); text-shadow: 0 0 14px rgba(var(--neon), .9); }
+  .done-card p { margin: 0 0 18px; color: var(--fg); }
+  .done-badge { width: 64px; height: 64px; margin: 0 auto; border-radius: 50%; display: grid; place-items: center; font-size: 2rem; font-weight: 800; color: #fff; background: var(--done); box-shadow: 0 0 22px rgba(var(--neon), .9); }
+  .done-btn { background: var(--done); color: #fff; border: 1px solid rgb(var(--neon)); border-radius: 12px; padding: 12px 28px; font-weight: 700; font-size: 1rem; box-shadow: 0 0 14px rgba(var(--neon), .6); }
   .clear-card h2 { margin-top: 0; font-size: 1.35rem; }
   .clear-card .done-btn { display: block; width: 100%; margin-top: 10px; padding: 12px 16px; }
-  .clear-card .danger { background: none; border-color: var(--alert); color: #ff8b7d; box-shadow: none; }
+  .clear-card .danger { background: none; border-color: var(--alert); color: var(--alert-fg); box-shadow: none; }
   .clear-card .cancel { background: none; border-color: var(--line); color: var(--muted); box-shadow: none; }
   @keyframes pop { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  :root[data-glow="off"] :is(.card.complete, .set, .done-card, .done-badge, .done-btn, .update) { box-shadow: none !important; }
+  :root[data-glow="off"] h2 { text-shadow: none !important; }
+  :root[data-videos="off"] :is(.video, .ytlink), :root[data-meals="off"] :is(#before, #after, .fuel) { display: none; }
+
+  /* settings and version */
+  .top { display: flex; align-items: center; gap: 8px; }
+  .top .tabs { flex: 1; min-width: 0; }
+  .gear { flex: none; width: 42px; height: 42px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--muted); display: grid; place-items: center; padding: 0; }
+  .settings-card { text-align: left; max-width: 440px; max-height: calc(100dvh - 40px - env(safe-area-inset-top, 0px)); overflow-y: auto; overscroll-behavior: contain; padding: 20px 18px; }
+  .settings-card h2 { margin: 0 0 4px; font-size: 1.35rem; }
+  .settings-card h3 { margin: 18px 0 2px; font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+  .opt-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .choices { display: flex; flex-wrap: wrap; gap: 6px; }
+  .choice { background: var(--raised); border: 1px solid var(--line); border-radius: 9px; padding: 8px 12px; min-height: 40px; font-size: .88rem; font-weight: 600; color: var(--muted); }
+  .choice[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .choice.swatch { width: 40px; padding: 0; border-radius: 50%; border: 2px solid transparent; }
+  .choice.swatch[aria-pressed="true"] { border-color: var(--surface); outline: 3px solid var(--fg); }
+  .version { margin-top: 18px; font-size: .9rem; }
+  .version b { font-size: 1rem; }
+  .version .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+  .log h4 { margin: 12px 0 2px; font-size: .9rem; }
+  .log ul, .update ul { margin: 4px 0; padding-left: 1.2em; font-size: .88rem; color: var(--soft); }
+  .settings-card > .done-btn { display: block; width: 100%; margin-top: 16px; }
+  .update { position: fixed; z-index: 40; top: calc(12px + env(safe-area-inset-top, 0px)); left: 16px; right: 16px; max-width: 420px; margin: 0 auto; padding: 14px 16px; border-radius: 14px; background: var(--surface); border: 1px solid rgb(var(--neon)); box-shadow: 0 8px 30px rgba(0,0,0,.45), 0 0 18px rgba(var(--neon), .45); animation: pop .3s ease-out; }
+  .update[hidden] { display: none; }
+  .update .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .update .done-btn { padding: 8px 18px; font-size: .9rem; }
   .weights { display: flex; flex-wrap: wrap; gap: 8px 16px; }
   .target { font-size: .88rem; color: var(--fg); background: var(--raised); border-radius: 8px; padding: 6px 10px; margin: 6px 0; }
   .target b { color: var(--accent); font-weight: 600; }
@@ -104,12 +143,12 @@
   .weight input {
     width: 5.5em; background: var(--raised); color: var(--fg); border: 1px solid var(--line);
     border-radius: 8px; padding: 7px 9px; font: inherit;
-    font-size: 16px; /* iOS zooms in on focus below 16px */
+    font-size: max(16px, 1rem); /* iOS zooms in on focus below 16px */
   }
   .ytlink { display: block; font-size: .8rem; color: var(--muted); margin-bottom: 4px; }
   details { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 4px; }
   summary { cursor: pointer; color: var(--accent); padding: 8px 0; font-size: .92rem; }
-  .lvl { margin: 8px 0; font-size: .9rem; color: #d3d9df; }
+  .lvl { margin: 8px 0; font-size: .9rem; color: var(--soft); }
   .lvl b { display: block; color: var(--accent); font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; }
 
   /* after the gym */
@@ -127,14 +166,15 @@
 
   /* rest timer */
   #timer {
-    position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; background: #000;
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; background: var(--bar);
     border-top: 2px solid var(--accent);
     padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0));
   }
-  #timer.go { background: var(--alert); border-color: #ff8b7d; }
+  #timer.go { background: var(--alert); border-color: var(--alert-fg); }
   .timer-in { max-width: 1100px; margin: 0 auto; display: flex; align-items: center; gap: 12px; }
   .timer-main { flex: 1; min-width: 0; }
   .timer-label { font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  #timer.go #clock { color: #fff; }
   #timer.go .timer-label { color: #ffd2cc; }
   #clock { font-size: 2.2rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
   .tbar { height: 4px; background: var(--raised); border-radius: 9px; margin-top: 6px; overflow: hidden; }
@@ -142,13 +182,18 @@
   .tbtn { background: var(--raised); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-weight: 600; min-width: 48px; }
   .tbtn.skip { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 
-  @media (prefers-reduced-motion: reduce) { .bar > i { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { .bar > i { transition: none; } .done-card, .update { animation: none; } }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <div class="tabs" id="tabs" role="tablist" aria-label="Workouts"></div>
+    <div class="top">
+      <div class="tabs" id="tabs" role="tablist" aria-label="Workouts"></div>
+      <button class="gear" id="open-settings" type="button" aria-label="Settings">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg>
+      </button>
+    </div>
     <div class="title">
       <div>
         <h1 id="day-title"></h1>
@@ -178,10 +223,30 @@
   </main>
 </div>
 
+<div id="update" class="update" role="status" hidden>
+  <div class="row"><b id="update-title"></b><button class="done-btn" id="update-ok" type="button">OK</button></div>
+  <ul id="update-list"></ul>
+</div>
+
+<div id="settings" class="done-overlay" role="dialog" aria-modal="true" aria-labelledby="settings-title" hidden>
+  <div class="done-card settings-card">
+    <h2 id="settings-title">Settings</h2>
+    <div id="options"></div>
+    <div class="version">
+      <div class="row">
+        <span><b id="version"></b><br><span class="sub" id="version-date"></span></span>
+        <button class="choice" id="check-update" type="button">Check for update</button>
+      </div>
+      <details><summary>What changed in each version</summary><div class="log" id="log"></div></details>
+    </div>
+    <button class="done-btn" id="settings-close" type="button">Done</button>
+  </div>
+</div>
+
 <div id="clear" class="done-overlay" role="dialog" aria-modal="true" aria-labelledby="clear-title" hidden>
   <div class="done-card clear-card">
     <h2 id="clear-title">Clear all workouts?</h2>
-    <p>This removes every purple set and tick in all workouts. It can't be undone.</p>
+    <p>This removes every finished set and tick in all workouts. It can't be undone.</p>
     <button class="done-btn" id="clear-sets" type="button">Clear, keep my weights</button>
     <button class="done-btn danger" id="clear-everything" type="button">Clear weights too</button>
     <button class="done-btn cancel" id="clear-cancel" type="button">Cancel</button>
@@ -212,6 +277,23 @@
 </div>
 
 <script>
+/* Newest first. Every change to the app adds an entry here: it sets the version and fills the update pop-up. */
+const CHANGELOG = [
+  { version: "1.5", date: "Dec 23, 2026", changes: [
+    "New Settings button at the top: theme, colors, text size, sound and more",
+    "App version and a list of changes at the bottom of Settings",
+    "This pop-up appears after every update",
+    "The app now looks for updates by itself" ] },
+  { version: "1.4", date: "Dec 22, 2026", changes: [
+    "Three workouts, Chest, Back and Legs, instead of numbered days",
+    "Optional leg sets on Chest and Back",
+    "Newest logged weights carried over" ] },
+  { version: "1.3", date: "Dec 22, 2026", changes: ["Button to clear all workouts at once"] },
+  { version: "1.2", date: "Dec 22, 2026", changes: ["No more zoom when you double tap"] },
+  { version: "1.1", date: "Oct 31, 2026", changes: ["Clearer drop set explanation everywhere"] },
+  { version: "1.0", date: "Oct 2026", changes: ["Workout tracker with sets, weights, rest timer, videos and the congrats screen"] }
+];
+
 /* ---------------------------------------------------------------
    PLAN DATA. To add a workout, copy one of the objects in DAYS.
    --------------------------------------------------------------- */
@@ -413,6 +495,126 @@ function el(tag, props = {}, kids = []) {
 let current = DAYS[0];
 try { const saved = localStorage.getItem(KEY + "-tab"); current = DAYS.find(d => d.id === saved) || DAYS[0]; } catch (e) {}
 
+/* ---------- settings ---------- */
+const COLORS = {
+  purple: { dark: "#b98cff", light: "#7a2fd0", done: "#a24cf0", tint: "#e2c2ff", neon: "178, 92, 255" },
+  blue:   { dark: "#4da6ff", light: "#0b62c4", done: "#1f74d6", tint: "#c2e0ff", neon: "77, 166, 255" },
+  green:  { dark: "#45d483", light: "#0d7a3f", done: "#12803f", tint: "#c2ffd9", neon: "57, 230, 130" },
+  pink:   { dark: "#ff7ac2", light: "#b81f74", done: "#cf2f86", tint: "#ffc7e4", neon: "255, 92, 180" },
+  orange: { dark: "#ffa04d", light: "#a84600", done: "#bf5208", tint: "#ffdcb8", neon: "255, 150, 50" }
+};
+const COLOR_CHOICES = Object.keys(COLORS).map(c => [c, c[0].toUpperCase() + c.slice(1)]);
+const ON_OFF = [["on", "On"], ["off", "Off"]];
+/* the first group item is the setting's key, the last its default */
+const SETTINGS = [
+  ["Theme", [
+    ["theme", "Background", [["dark", "Dark"], ["black", "Black"], ["light", "Light"], ["auto", "Auto"]], "dark"],
+    ["accent", "Main color", COLOR_CHOICES, "blue"],
+    ["done", "Finished color", COLOR_CHOICES, "purple"]]],
+  ["Style", [
+    ["glow", "Neon glow", ON_OFF, "on"],
+    ["size", "Text size", [["normal", "Normal"], ["large", "Large"]], "normal"]]],
+  ["What you see and hear", [
+    ["sound", "Beep when rest ends", ON_OFF, "on"],
+    ["party", "Congrats screen", ON_OFF, "on"],
+    ["videos", "Exercise videos", ON_OFF, "on"],
+    ["meals", "Meals and creatine", ON_OFF, "on"]]]
+];
+let settings = {};
+try { settings = JSON.parse(localStorage.getItem(KEY + "-settings")) || {}; } catch (e) {}
+SETTINGS.forEach(([, rows]) => rows.forEach(([key, , choices, def]) => {
+  if (!choices.some(c => c[0] === settings[key])) settings[key] = def;
+}));
+const systemLight = window.matchMedia("(prefers-color-scheme: light)");
+function applySettings() {
+  const root = document.documentElement;
+  const theme = settings.theme === "auto" ? (systemLight.matches ? "light" : "dark") : settings.theme;
+  const light = theme === "light", accent = COLORS[settings.accent], done = COLORS[settings.done];
+  root.dataset.theme = theme;
+  ["glow", "size", "videos", "meals"].forEach(k => { root.dataset[k] = settings[k]; });
+  const vars = {
+    "--accent": light ? accent.light : accent.dark, "--accent-ink": light ? "#fff" : "#06121f",
+    "--done": done.done, "--done-tint": light ? done.light : done.tint, "--neon": done.neon
+  };
+  for (const k in vars) root.style.setProperty(k, vars[k]);
+  document.querySelector('meta[name="theme-color"]').content = getComputedStyle(root).getPropertyValue("--bg").trim();
+}
+systemLight.addEventListener && systemLight.addEventListener("change", applySettings);
+applySettings();
+
+const options = $("options");
+SETTINGS.forEach(([heading, rows]) => {
+  options.append(el("h3", { text: heading }));
+  rows.forEach(([key, label, choices]) => {
+    const group = el("div", { class: "choices", role: "group", "aria-label": label });
+    choices.forEach(([value, name]) => {
+      const swatch = choices === COLOR_CHOICES;
+      group.append(el("button", {
+        class: "choice" + (swatch ? " swatch" : ""), type: "button", text: swatch ? "" : name, "data-set": key + "-" + value,
+        "aria-label": label + ": " + name, "aria-pressed": String(settings[key] === value),
+        ...(swatch ? { style: "background:rgb(" + COLORS[value].neon + ")" } : {}),
+        onclick: e => {
+          settings[key] = value;
+          try { localStorage.setItem(KEY + "-settings", JSON.stringify(settings)); } catch (err) {}
+          [...group.children].forEach(b => b.setAttribute("aria-pressed", String(b === e.currentTarget)));
+          applySettings();
+        }
+      }));
+    });
+    options.append(el("div", { class: "opt-row" }, [el("span", { text: label }), group]));
+  });
+});
+$("open-settings").addEventListener("click", () => { $("settings").hidden = false; $("settings-close").focus({ preventScroll: true }); });
+$("settings-close").addEventListener("click", () => { $("settings").hidden = true; });
+document.addEventListener("keydown", e => { if (e.key === "Escape") $("settings").hidden = true; });
+
+/* ---------- version and updates ---------- */
+const VERSION = CHANGELOG[0].version;
+$("version").textContent = "Version " + VERSION;
+$("version-date").textContent = "Updated " + CHANGELOG[0].date;
+const bullets = list => list.map(t => el("li", { text: t }));
+CHANGELOG.forEach(c => $("log").append(el("h4", { text: "Version " + c.version + ", " + c.date }), el("ul", {}, bullets(c.changes))));
+
+/* shown until OK is tapped, so an update is never missed */
+let seenVersion = VERSION;
+try { seenVersion = localStorage.getItem(KEY + "-seen"); } catch (e) {}
+if (seenVersion !== VERSION) {
+  $("update-title").textContent = "Updated to version " + VERSION;
+  $("update-list").append(...bullets(CHANGELOG[0].changes));
+  $("update").hidden = false;
+}
+$("update-ok").addEventListener("click", () => {
+  $("update").hidden = true;
+  try { localStorage.setItem(KEY + "-seen", VERSION); } catch (e) {}
+});
+
+/* iPhones keep old copies of the page, so ask the server for the newest version and reload into it */
+function isNewer(a, b) {
+  const [a1, a2] = a.split(".").map(Number), [b1, b2] = b.split(".").map(Number);
+  return a1 > b1 || (a1 === b1 && a2 > b2);
+}
+async function checkForUpdate(asked) {
+  const res = await fetch(location.pathname, { cache: "reload" });
+  const found = res.ok && (await res.text()).match(/version: "(\d+\.\d+)"/);
+  if (!found) throw new Error("no version found");
+  if (!isNewer(found[1], VERSION)) return false;
+  /* never interrupt a rest, an open window or typing, and try each version only once */
+  const busy = !$("timer").hidden || document.querySelector(".done-overlay:not([hidden])") || document.activeElement.tagName === "INPUT";
+  if (!asked && (busy || sessionStorage.getItem(KEY + "-tried") === found[1])) return true;
+  sessionStorage.setItem(KEY + "-tried", found[1]);
+  location.reload();
+  return true;
+}
+$("check-update").addEventListener("click", async e => {
+  const b = e.currentTarget;
+  b.textContent = "Checking...";
+  try { b.textContent = await checkForUpdate(true) ? "Updating..." : "Up to date"; }
+  catch (err) { b.textContent = "No connection"; }
+  setTimeout(() => { b.textContent = "Check for update"; }, 3000);
+});
+const quietCheck = () => { if (!document.hidden) checkForUpdate(false).catch(() => {}); };
+document.addEventListener("visibilitychange", quietCheck);
+
 /* ---------- render ---------- */
 function render() {
   const st = dayState(current);
@@ -538,6 +740,7 @@ function allSetsDone(st) {
 /* ---------- completion celebration ---------- */
 let confettiRaf = 0;
 function celebrate() {
+  if (settings.party === "off") return;
   const st = dayState(current);
   let sets = 0; current.exercises.forEach(ex => { if (!ex.optional) sets += ex.sets; });
   $("done-sub").textContent = current.title + ". All " + sets + " sets done.";
@@ -549,7 +752,7 @@ function celebrate() {
   const dpr = window.devicePixelRatio || 1;
   cv.width = innerWidth * dpr; cv.height = innerHeight * dpr;
   ctx.scale(dpr, dpr);
-  const colors = ["#a24cf0", "#c58bff", "#4da6ff", "#ffffff", "#ff7ad9", "#ffd166"];
+  const colors = [COLORS[settings.done].done, COLORS[settings.done].tint, COLORS[settings.accent].dark, "#ffffff", "#ff7ad9", "#ffd166"];
   const bits = Array.from({ length: 140 }, () => ({
     x: innerWidth / 2, y: innerHeight * 0.45,
     vx: (Math.random() - 0.5) * 16, vy: -Math.random() * 15 - 4,
@@ -620,7 +823,7 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") $("clear").h
 /* ---------- rest timer (timestamp based, survives screen lock) ---------- */
 let endAt = 0, total = 0, tick = null, goUntil = 0, audio;
 function beep() {
-  try {
+  if (settings.sound === "on") try {
     audio = audio || new (window.AudioContext || window.webkitAudioContext)();
     [0, 0.25, 0.5].forEach(t => {
       const o = audio.createOscillator(), g = audio.createGain();
@@ -655,7 +858,7 @@ function paint() {
     goUntil = now + 4000; beep();
   }
 }
-function stopTimer() { clearInterval(tick); goUntil = 0; $("timer").hidden = true; }
+function stopTimer() { clearInterval(tick); tick = null; goUntil = 0; $("timer").hidden = true; }
 $("skip").addEventListener("click", stopTimer);
 $("plus").addEventListener("click", () => { if (!goUntil) { endAt += 15000; total += 15; paint(); } });
 $("minus").addEventListener("click", () => { if (!goUntil) { endAt -= 15000; total = Math.max(15, total - 15); paint(); } });
@@ -665,6 +868,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden && ti
 document.addEventListener("gesturestart", e => e.preventDefault());
 
 render();
+quietCheck();
 </script>
 </body>
 </html>
