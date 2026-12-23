@@ -48,6 +48,7 @@
   h1 { margin: 0; font-size: 1.6rem; line-height: 1.15; text-wrap: balance; }
   .sub { color: var(--muted); font-size: .9rem; margin-top: 2px; }
   .reset { background: none; border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; color: var(--muted); font-size: .85rem; }
+  .resets { display: flex; flex-wrap: wrap; gap: 8px; }
   .reset.armed { border-color: var(--alert); color: #ff8b7d; }
   .progress { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
   .bar { flex: 1; height: 8px; background: var(--raised); border-radius: 99px; overflow: hidden; }
@@ -93,6 +94,10 @@
   .done-card p { margin: 0 0 18px; color: #d9c2f0; }
   .done-badge { width: 64px; height: 64px; margin: 0 auto; border-radius: 50%; display: grid; place-items: center; font-size: 2rem; font-weight: 800; color: #fff; background: var(--done); box-shadow: 0 0 22px rgba(178,92,255,.9); }
   .done-btn { background: var(--done); color: #fff; border: 1px solid #c58bff; border-radius: 12px; padding: 12px 28px; font-weight: 700; font-size: 1rem; box-shadow: 0 0 14px rgba(178,92,255,.6); }
+  .clear-card h2 { margin-top: 0; font-size: 1.35rem; }
+  .clear-card .done-btn { display: block; width: 100%; margin-top: 10px; padding: 12px 16px; }
+  .clear-card .danger { background: none; border-color: var(--alert); color: #ff8b7d; box-shadow: none; }
+  .clear-card .cancel { background: none; border-color: var(--line); color: var(--muted); box-shadow: none; }
   @keyframes pop { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
   .weights { display: flex; flex-wrap: wrap; gap: 8px 16px; }
   .target { font-size: .88rem; color: var(--fg); background: var(--raised); border-radius: 8px; padding: 6px 10px; margin: 6px 0; }
@@ -152,7 +157,10 @@
         <h1 id="day-title"></h1>
         <div class="sub" id="day-sub"></div>
       </div>
-      <button class="reset" id="reset" type="button">Reset day</button>
+      <div class="resets">
+        <button class="reset" id="reset" type="button">Reset day</button>
+        <button class="reset" id="clear-all" type="button">Clear all days</button>
+      </div>
     </div>
     <div class="fuel" id="fuel"></div>
     <div class="progress">
@@ -165,6 +173,16 @@
     <div class="grid" id="exercises"></div>
     <div id="after"></div>
   </main>
+</div>
+
+<div id="clear" class="done-overlay" role="dialog" aria-modal="true" aria-labelledby="clear-title" hidden>
+  <div class="done-card clear-card">
+    <h2 id="clear-title">Clear all days?</h2>
+    <p>This removes every purple set and tick on all days. It can't be undone.</p>
+    <button class="done-btn" id="clear-sets" type="button">Clear, keep my weights</button>
+    <button class="done-btn danger" id="clear-everything" type="button">Clear weights too</button>
+    <button class="done-btn cancel" id="clear-cancel" type="button">Cancel</button>
+  </div>
 </div>
 
 <div id="done" class="done-overlay" role="dialog" aria-modal="true" aria-labelledby="done-title" hidden>
@@ -967,6 +985,18 @@ $("reset").addEventListener("click", e => {
   delete store[current.id]; save(); stopTimer(); render();
 });
 function disarm() { const b = $("reset"); b.classList.remove("armed"); b.textContent = "Reset day"; }
+
+/* clear every day, with the choice to keep the logged weights */
+function clearAll(keepWeights) {
+  if (keepWeights) Object.values(store).forEach(d => { d.sets = {}; d.before = {}; d.after = {}; });
+  else store = {};
+  save(); stopTimer(); $("clear").hidden = true; render();
+}
+$("clear-all").addEventListener("click", () => { $("clear").hidden = false; $("clear-cancel").focus(); });
+$("clear-sets").addEventListener("click", () => clearAll(true));
+$("clear-everything").addEventListener("click", () => clearAll(false));
+$("clear-cancel").addEventListener("click", () => { $("clear").hidden = true; });
+document.addEventListener("keydown", e => { if (e.key === "Escape") $("clear").hidden = true; });
 
 /* ---------- rest timer (timestamp based, survives screen lock) ---------- */
 let endAt = 0, total = 0, tick = null, goUntil = 0, audio;
