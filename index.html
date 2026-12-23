@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#101214">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -18,7 +18,8 @@
     --done: #a24cf0; --done-ink: #ffffff; --alert: #c0392b;
     color-scheme: dark;
   }
-  * { box-sizing: border-box; }
+  /* scrolling only: no double-tap or pinch zoom */
+  * { box-sizing: border-box; touch-action: pan-x pan-y; }
   html { -webkit-text-size-adjust: 100%; }
   body {
     margin: 0; background: var(--bg); color: var(--fg);
@@ -101,6 +102,7 @@
   .weight input {
     width: 5.5em; background: var(--raised); color: var(--fg); border: 1px solid var(--line);
     border-radius: 8px; padding: 7px 9px; font: inherit;
+    font-size: 16px; /* iOS zooms in on focus below 16px */
   }
   .ytlink { display: block; font-size: .8rem; color: var(--muted); margin-bottom: 4px; }
   details { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 4px; }
@@ -1009,6 +1011,9 @@ $("skip").addEventListener("click", stopTimer);
 $("plus").addEventListener("click", () => { if (!goUntil) { endAt += 15000; total += 15; paint(); } });
 $("minus").addEventListener("click", () => { if (!goUntil) { endAt -= 15000; total = Math.max(15, total - 15); paint(); } });
 document.addEventListener("visibilitychange", () => { if (!document.hidden && tick) paint(); });
+
+/* iOS Safari ignores user-scalable=no, so block its pinch gesture here */
+document.addEventListener("gesturestart", e => e.preventDefault());
 
 render();
 </script>
