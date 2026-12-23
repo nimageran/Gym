@@ -306,6 +306,8 @@
 <script>
 /* Newest first. Every change to the app adds an entry here: it sets the version and fills the update pop-up. */
 const CHANGELOG = [
+  { version: "2.1", date: "Dec 23, 2026", changes: [
+    "Extra legs on Chest and Back: Calf Extension Machine replaces the leg curl" ] },
   { version: "2.0", date: "Dec 23, 2026", changes: [
     "New bar at the bottom: Workout, Food and Rules",
     "Only the exercise you are doing is open, and the next one opens after your rest",
@@ -342,9 +344,9 @@ const EXTRA_LEGS = [
   { name: "Seated Leg Press Machine", optional: true, target: { main: "180 - 220 lbs", drop: "" }, video: "S4c9EYGYDA8", sets: 2, reps: "10-12 reps", rest: 90,
     cue: "Slow 3-second lowering to 90 degrees.",
     how: "Place your feet hip-width apart in the middle of the platform and lower the sled slowly over 3 full seconds until your knees are at a 90-degree angle. Push through your heels to press the weight back up, stopping just before your knees lock out." },
-  { name: "Seated Leg Curl Machine", optional: true, target: { main: "80 - 100 lbs", drop: "" }, video: "xdbEG3xGLI8", sets: 2, reps: "12-15 reps", rest: 60,
-    cue: "Squeeze 1 second, return over 3 seconds.",
-    how: "Set the ankle pad just above your heels, lock the thigh pad tightly over your lap, and pull your heels down and back as far as possible for a 1-second squeeze. Let your legs rise back up slowly over 3 full seconds to keep constant tension on your hamstrings." }
+  { name: "Calf Extension Machine", optional: true, target: { main: "start light, then go up if 20 reps feel easy", drop: "" }, video: "z0FtV_s_GVA", sets: 2, reps: "15-20 reps", rest: 60,
+    cue: "Only your ankles move. Squeeze 1 second, lower over 3 seconds.",
+    how: "Sit back against the pad and put the balls of your feet on the foot plate, with your heels hanging off. Keep your legs almost straight with a tiny bend in your knees. Push through your toes until your heels are as high as they go, squeeze for 1 full second, then lower slowly over 3 full seconds until you feel a stretch in your calves." }
 ];
 
 /* The ids stay d5, d6 and d7 because the logged weights are saved under them. */
@@ -503,6 +505,18 @@ try {
     save();
     localStorage.setItem(KEY + "-merged", "1");
     localStorage.setItem(KEY + "-merged2", "1");
+  }
+} catch (e) {}
+/* One time: the calf extension took the leg curl's place (position 7), so set the old leg curl numbers aside. */
+try {
+  if (!localStorage.getItem(KEY + "-calf")) {
+    ["d5", "d6"].forEach(id => {
+      const d = store[id]; if (!d) return;
+      if (d.weights && d.weights[7]) { d.weights.oldLegCurl = d.weights[7]; delete d.weights[7]; }
+      if (d.sets) delete d.sets[7];
+    });
+    save();
+    localStorage.setItem(KEY + "-calf", "1");
   }
 } catch (e) {}
 function dayState(d) {
