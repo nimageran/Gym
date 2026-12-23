@@ -6,6 +6,12 @@ The user trains two or three days a week, mainly Chest and Back, and Legs only s
 
 Logged weights are saved on the phone under the ids `d5`, `d6`, `d7` by exercise position. Keep those ids, and keep exercises in the same order, or saved weights will show under the wrong exercise.
 
+## Version and update pop-up
+
+Every change the user can see must add a new entry at the top of `CHANGELOG` in `index.html` (next version, date, one short plain line per change). The first entry sets the app version, fills the in-app "Updated to version" pop-up, and tells phones holding an older copy to reload. Without it the user gets no pop-up.
+
+Use the color tokens in `:root` for new styles, never fixed colors, so all themes and the colors picked in Settings keep working.
+
 ## Exercise demo videos
 
 When asked to find, add, or replace YouTube videos for an exercise:
