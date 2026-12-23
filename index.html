@@ -279,6 +279,9 @@
 <script>
 /* Newest first. Every change to the app adds an entry here: it sets the version and fills the update pop-up. */
 const CHANGELOG = [
+  { version: "1.6", date: "Dec 23, 2026", changes: [
+    "Exercise videos start muted and repeat, so they should not pause your music",
+    "The rest beep plays over your music" ] },
   { version: "1.5", date: "Dec 23, 2026", changes: [
     "New Settings button at the top: theme, colors, text size, sound and more",
     "App version and a list of changes at the bottom of Settings",
@@ -653,7 +656,7 @@ function render() {
         style: "background-image:url(https://i.ytimg.com/vi/" + v.id + "/hqdefault.jpg)",
         onclick: () => {
           vid.replaceChildren(el("iframe", {
-            src: "https://www.youtube.com/embed/" + v.id + "?autoplay=1&rel=0",
+            src: "https://www.youtube.com/embed/" + v.id + "?autoplay=1&mute=1&playsinline=1&loop=1&playlist=" + v.id + "&rel=0", /* muted, so it does not pause the music */
             title: ex.name + " " + label + "demo", allow: "autoplay; encrypted-media; picture-in-picture", allowfullscreen: ""
           }));
         }
@@ -819,6 +822,9 @@ $("clear-sets").addEventListener("click", () => clearAll(true));
 $("clear-everything").addEventListener("click", () => clearAll(false));
 $("clear-cancel").addEventListener("click", () => { $("clear").hidden = true; });
 document.addEventListener("keydown", e => { if (e.key === "Escape") $("clear").hidden = true; });
+
+/* let the rest beep play over music instead of pausing it (iPhone) */
+try { if (navigator.audioSession) navigator.audioSession.type = "ambient"; } catch (e) {}
 
 /* ---------- rest timer (timestamp based, survives screen lock) ---------- */
 let endAt = 0, total = 0, tick = null, goUntil = 0, audio;
