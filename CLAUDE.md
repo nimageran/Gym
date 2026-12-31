@@ -4,7 +4,7 @@ Static workout tracker (`index.html`, served by GitHub Pages from `main`). There
 
 The user trains two or three days a week, mainly Chest and Back, and Legs only some weeks. Workouts are not tied to dates, so do not add numbered days, weekday names or clock times. `EXTRA_LEGS` holds optional leg sets shown on Chest and Back; they do not count toward finishing the workout. `RULES`, `BEFORE` and `AFTER` are shared by all workouts.
 
-The page has a bottom bar with three pages (Workout, Food, Rules). On Workout only one exercise card is open; when its last set is ticked, the next one opens once the rest ends, so there is time to type the weights.
+The page has a bottom bar with three pages (Workout, Food, Rules). On Workout only one exercise card is open; when its last set is ticked, the next one opens once the rest ends, so there is time to type the weights. The open card plays its demo video by itself, muted; the user asked for this and for "Clear sets" to stay at the top of the Workout page.
 
 Logged weights are saved on the phone under the ids `d5`, `d6`, `d7` by exercise position. Keep those ids, and keep exercises in the same order, or saved weights will show under the wrong exercise.
 
