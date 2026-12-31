@@ -92,6 +92,8 @@
   .chip { background: var(--raised); border-radius: 6px; padding: 2px 9px; font-size: .8rem; color: var(--fg); }
   .cue { color: var(--muted); font-size: .92rem; margin: 6px 0 10px; }
   .video { position: relative; aspect-ratio: 16 / 9; background: #000; border-radius: 10px; overflow: hidden; margin-bottom: 8px; }
+  .replay { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; padding: 0; background: #000 center / cover no-repeat; display: grid; place-items: center; }
+  .replay span { color: #fff; background: rgba(0,0,0,.65); border-radius: 99px; padding: 8px 18px; font-size: .9rem; font-weight: 600; }
   .video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
   .sets { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
   .set {
@@ -307,6 +309,9 @@
 <script>
 /* Newest first. Every change to the app adds an entry here: it sets the version and fills the update pop-up. */
 const CHANGELOG = [
+  { version: "2.4", date: "Dec 31, 2026", changes: [
+    "Videos play once by themselves, then stop, to save battery and data",
+    "Tap the picture to watch again" ] },
   { version: "2.3", date: "Dec 31, 2026", changes: [
     "Clear sets button is back at the top of the Workout page",
     "The video plays by itself, muted, when an exercise opens" ] },
@@ -702,6 +707,20 @@ function render() {
   openCard(nextUnfinished(-1));
 }
 
+/* YouTube reports playerState 0 when a video has ended */
+addEventListener("message", e => {
+  if (e.origin !== "https://www.youtube.com") return;
+  const player = [...document.querySelectorAll(".video iframe")].find(f => f.contentWindow === e.source);
+  let data; try { data = JSON.parse(e.data); } catch (err) { return; }
+  if (player && (data.info === 0 && data.event === "onStateChange" || data.info && data.info.playerState === 0)) player._ended();
+});
+/* a video that was on screen and is scrolled away stops too */
+const offScreen = new IntersectionObserver(list => list.forEach(({ target, isIntersecting }) => {
+  if (!target.isConnected) offScreen.unobserve(target);
+  else if (isIntersecting) target._seen = true;
+  else if (target._seen) { offScreen.unobserve(target); target._ended(); }
+}));
+
 function exerciseCard(ex, i, st) {
   /* "Name (what it trains)" */
   const [, name, part] = ex.name.match(/^(.*?)(?: \((.*)\))?$/);
@@ -714,15 +733,24 @@ function exerciseCard(ex, i, st) {
   const videos = ex.videos || [{ id: ex.video }], frame = el("div", { class: "video" });
   const link = el("a", { class: "ytlink", target: "_blank", rel: "noopener", text: "Video not playing? Open on YouTube" });
   const pick = el("div", { class: "extras" });
+  /* plays once by itself, then rests on a picture, to save battery and data */
+  const rest = n => frame.replaceChildren(el("button", {
+    class: "replay", type: "button", style: "background-image:url(https://i.ytimg.com/vi/" + videos[n].id + "/hqdefault.jpg)", onclick: () => play(n)
+  }, [el("span", { text: "\u25B6 Watch again" })]));
   const play = n => {
     const id = videos[n].id;
     link.href = "https://www.youtube.com/watch?v=" + id;
     [...pick.children].forEach((b, k) => b.setAttribute("aria-pressed", String(k === n)));
-    frame.replaceChildren(el("iframe", {
+    const player = el("iframe", {
       /* muted, so it does not pause the music */
-      src: "https://www.youtube.com/embed/" + id + "?autoplay=1&mute=1&playsinline=1&loop=1&playlist=" + id + "&rel=0",
-      title: name + " demo", allow: "autoplay; encrypted-media; picture-in-picture", allowfullscreen: ""
-    }));
+      src: "https://www.youtube.com/embed/" + id + "?autoplay=1&mute=1&playsinline=1&rel=0&enablejsapi=1",
+      title: name + " demo", allow: "autoplay; encrypted-media; picture-in-picture", allowfullscreen: "",
+      /* ask YouTube to report when the video ends, see the message listener */
+      onload: () => player.contentWindow.postMessage('{"event":"listening","id":1,"channel":"widget"}', "https://www.youtube.com")
+    });
+    player._ended = () => rest(n);
+    frame.replaceChildren(player);
+    offScreen.observe(player);
   };
   if (videos.length > 1) videos.forEach((v, n) => pick.append(el("button", {
     class: "choice", type: "button", text: v.label[0].toUpperCase() + v.label.slice(1), onclick: () => play(n)
